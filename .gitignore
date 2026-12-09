@@ -206,3 +206,7 @@ fabric.properties
 .DS_Store
 target/
 
+# Generated coverage reports stay out of source control
+**/*Coverage_Report*/
+**/*Coverage_Report_Demo*/
+
