@@ -1,0 +1,47 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: cyfeed-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: Cyfeed
+      MYSQL_USER: app
+      MYSQL_PASSWORD: password
+      MYSQL_ROOT_PASSWORD: rootpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - cyfeed_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: cyfeed-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/Cyfeed?useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: app
+      SPRING_DATASOURCE_PASSWORD: password
+      CYFEED_EMAIL_ENABLED: ${CYFEED_EMAIL_ENABLED:-false}
+      CYFEED_EMAIL_FROM: ${CYFEED_EMAIL_FROM:-}
+      CYFEED_EVENTS_ZONE: ${CYFEED_EVENTS_ZONE:-America/Chicago}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+
+volumes:
+  cyfeed_db_data:

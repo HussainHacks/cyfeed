@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     This is the EDIT PROFILE SCREEN.
+     It has the same red gradient and white card as the login screen.
+     The ScrollView lets you scroll if the phone screen is small.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_gradient_cardinal">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <!-- This is the white card that holds the form. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_marginEnd="28dp"
+            android:layout_marginTop="48dp"
+            android:layout_marginBottom="48dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card_white"
+            android:elevation="12dp"
+            android:padding="28dp">
+
+            <!-- Little gold line at the top, like on the login screen. -->
+            <View
+                android:layout_width="48dp"
+                android:layout_height="4dp"
+                android:background="@color/cyfeedGold"
+                android:layout_marginBottom="16dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Edit profile"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:textColor="@color/cyfeedInk" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Change your info, then tap Save."
+                android:textSize="14sp"
+                android:textColor="@color/cyfeedMuted"
+                android:layout_marginBottom="24dp" />
+
+            <!-- NAME box -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Name"
+                android:textSize="13sp"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="6dp" />
+
+            <EditText
+                android:id="@+id/editName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPersonName"
+                android:background="@drawable/bg_input_field"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="16dp" />
+
+            <!-- EMAIL box -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Email"
+                android:textSize="13sp"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="6dp" />
+
+            <EditText
+                android:id="@+id/editEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textEmailAddress"
+                android:background="@drawable/bg_input_field"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="16dp" />
+
+            <!-- PASSWORD box (shows dots to keep it secret) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Password"
+                android:textSize="13sp"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="6dp" />
+
+            <EditText
+                android:id="@+id/editPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPassword"
+                android:background="@drawable/bg_input_field"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="16dp" />
+
+            <!-- MAJOR box -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Major"
+                android:textSize="13sp"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="6dp" />
+
+            <EditText
+                android:id="@+id/editMajor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:background="@drawable/bg_input_field"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="16dp" />
+
+            <!-- BIO box (taller, so you can type more) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Bio"
+                android:textSize="13sp"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="6dp" />
+
+            <EditText
+                android:id="@+id/editBio"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textMultiLine"
+                android:minLines="3"
+                android:gravity="top"
+                android:background="@drawable/bg_input_field"
+                android:textColor="@color/cyfeedInk"
+                android:layout_marginBottom="24dp" />
+
+            <!-- SAVE button, cardinal red. The tint lines stop Android from painting it purple. -->
+            <Button
+                android:id="@+id/btnSave"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="Save"
+                android:textColor="@color/white"
+                android:textStyle="bold"
+                android:background="@drawable/bg_button_login"
+                android:backgroundTint="@null"
+                app:backgroundTint="@null"
+                android:stateListAnimator="@null" />
+
+            <!-- MY GROUPS button, gold. Opens the My Groups screen. -->
+            <Button
+                android:id="@+id/my_groups_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="My groups"
+                android:textColor="@color/cyfeedInk"
+                android:textStyle="bold"
+                android:backgroundTint="@color/cyfeedGold" />
+
+            <Button
+                android:id="@+id/btnDeleteAccount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Delete account"
+                android:textColor="@color/white"
+                android:backgroundTint="@color/cyfeedCardinal" />
+
+            <!-- Empty at first. Shows "Profile saved." or an error after you tap Save. -->
+            <TextView
+                android:id="@+id/msgResponse"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:textSize="14sp"
+                android:textColor="@color/cyfeedInk" />
+
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

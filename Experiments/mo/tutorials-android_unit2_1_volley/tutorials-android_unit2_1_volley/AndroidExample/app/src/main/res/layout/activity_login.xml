@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     This is the LOGIN SCREEN, Iowa State styled.
+     The whole screen has a cardinal-to-dark gradient background.
+     A white rounded "card" floats in the middle holding the form.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_gradient_cardinal">
+
+    <!-- This LinearLayout is the white card in the middle of the screen. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginStart="28dp"
+        android:layout_marginEnd="28dp"
+        android:orientation="vertical"
+        android:background="@drawable/bg_card_white"
+        android:elevation="12dp"
+        android:padding="28dp">
+
+        <!-- Small gold accent line above the title, like a little banner. -->
+        <View
+            android:layout_width="48dp"
+            android:layout_height="4dp"
+            android:background="@color/cyfeedGold"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Big title text -->
+        <TextView
+            android:id="@+id/titleLogin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Cyfeed"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:textColor="@color/cyfeedInk" />
+
+        <!-- Small subtitle under the title -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Log in to see what's happening."
+            android:textSize="14sp"
+            android:textColor="@color/cyfeedMuted"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Label for username box -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Username"
+            android:textSize="13sp"
+            android:textColor="@color/cyfeedInk"
+            android:layout_marginBottom="6dp" />
+
+        <!-- Username input, styled with our rounded gray background -->
+        <EditText
+            android:id="@+id/editUsername"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="testuser"
+            android:inputType="text"
+            android:background="@drawable/bg_input_field"
+            android:textColor="@color/cyfeedInk"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Label for password box -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Password"
+            android:textSize="13sp"
+            android:textColor="@color/cyfeedInk"
+            android:layout_marginBottom="6dp" />
+
+        <!-- Password input, dots instead of letters -->
+        <EditText
+            android:id="@+id/editPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="••••••••"
+            android:inputType="textPassword"
+            android:background="@drawable/bg_input_field"
+            android:textColor="@color/cyfeedInk"
+            android:layout_marginBottom="24dp" />
+
+        <!-- The Log In button, cardinal red with rounded corners.
+             backgroundTint is set to null so our red drawable shows up,
+             instead of Android's default purple theme color. -->
+        <Button
+            android:id="@+id/btnLogin"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="Log In"
+            android:textColor="@color/white"
+            android:textStyle="bold"
+            android:background="@drawable/bg_button_login"
+            android:backgroundTint="@null"
+            android:stateListAnimator="@null" />
+
+        <!-- This is empty at first. It shows a message after you tap Log In. -->
+        <TextView
+            android:id="@+id/msgResponse"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:textSize="14sp"
+            android:textColor="@color/cyfeedInk" />
+
+    </LinearLayout>
+
+</FrameLayout>

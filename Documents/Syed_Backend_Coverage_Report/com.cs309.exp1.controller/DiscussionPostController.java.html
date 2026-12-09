@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscussionPostController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cyfeed-backend</a> &gt; <a href="index.source.html" class="el_package">com.cs309.exp1.controller</a> &gt; <span class="el_source">DiscussionPostController.java</span></div><h1>DiscussionPostController.java</h1><pre class="source lang-java linenums">package com.cs309.exp1.controller;
+
+import com.cs309.exp1.model.DiscussionGroup;
+import com.cs309.exp1.model.DiscussionPost;
+import com.cs309.exp1.model.User;
+import com.cs309.exp1.repository.DiscussionGroupRepository;
+import com.cs309.exp1.repository.DiscussionPostRepository;
+import com.cs309.exp1.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * DiscussionPostController
+ * REST controller for creating, retrieving, editing, and deleting forum discussion posts within groups.
+ * 
+ * @author Syed Hussain (syedhuss)
+ */
+@RestController
+<span class="fc" id="L31">public class DiscussionPostController {</span>
+
+    @Autowired
+    private DiscussionPostRepository postRepository;
+
+    @Autowired
+    private DiscussionGroupRepository groupRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    /**
+     * Create a new forum post/thread within a group.
+     * POST /groups/{groupId}/posts
+     * Body: { &quot;title&quot;: &quot;Homework 4 Help&quot;, &quot;content&quot;: &quot;Anyone know question 3?&quot;, &quot;authorId&quot;: 1 }
+     */
+    @PostMapping(&quot;/groups/{groupId}/posts&quot;)
+    public ResponseEntity&lt;?&gt; createPost(@PathVariable Long groupId, @RequestBody Map&lt;String, Object&gt; payload) {
+<span class="fc" id="L49">        Optional&lt;DiscussionGroup&gt; groupOpt = groupRepository.findById(groupId);</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        if (groupOpt.isEmpty()) {</span>
+<span class="nc" id="L51">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Group not found with id &quot; + groupId));</span>
+        }
+
+<span class="fc" id="L54">        String title = (String) payload.get(&quot;title&quot;);</span>
+<span class="fc" id="L55">        String content = (String) payload.get(&quot;content&quot;);</span>
+
+<span class="pc bpc" id="L57" title="3 of 8 branches missed.">        if (title == null || title.trim().isEmpty() || content == null || content.trim().isEmpty()) {</span>
+<span class="fc" id="L58">            return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;Both title and content are required&quot;));</span>
+        }
+
+<span class="fc" id="L61">        User author = null;</span>
+<span class="pc bpc" id="L62" title="2 of 4 branches missed.">        if (payload.containsKey(&quot;authorId&quot;) &amp;&amp; payload.get(&quot;authorId&quot;) != null) {</span>
+<span class="fc" id="L63">            Long authorId = Long.valueOf(payload.get(&quot;authorId&quot;).toString());</span>
+<span class="fc" id="L64">            author = userRepository.findById(authorId).orElse(null);</span>
+        }
+
+<span class="fc" id="L67">        DiscussionPost newPost = new DiscussionPost(title.trim(), content.trim(), groupOpt.get(), author);</span>
+<span class="fc" id="L68">        DiscussionPost saved = postRepository.save(newPost);</span>
+
+<span class="fc" id="L70">        return ResponseEntity.status(HttpStatus.CREATED).body(saved);</span>
+    }
+
+    /**
+     * List all posts within a group, sorted chronologically with newest first.
+     * GET /groups/{groupId}/posts
+     */
+    @GetMapping(&quot;/groups/{groupId}/posts&quot;)
+    public ResponseEntity&lt;?&gt; getPostsByGroup(@PathVariable Long groupId) {
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (!groupRepository.existsById(groupId)) {</span>
+<span class="nc" id="L80">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Group not found with id &quot; + groupId));</span>
+        }
+<span class="fc" id="L82">        List&lt;DiscussionPost&gt; posts = postRepository.findByGroupIdOrderByCreatedAtDesc(groupId);</span>
+<span class="fc" id="L83">        return ResponseEntity.ok(posts);</span>
+    }
+
+    /**
+     * Get a specific discussion post by ID.
+     * GET /posts/{id}
+     */
+    @GetMapping(&quot;/posts/{id}&quot;)
+    public ResponseEntity&lt;?&gt; getPostById(@PathVariable Long id) {
+<span class="fc" id="L92">        Optional&lt;DiscussionPost&gt; post = postRepository.findById(id);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (post.isPresent()) {</span>
+<span class="fc" id="L94">            return ResponseEntity.ok(post.get());</span>
+        }
+<span class="fc" id="L96">        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Post not found with id &quot; + id));</span>
+    }
+
+    /**
+     * Edit a discussion post's title or content.
+     * PUT /posts/{id}
+     */
+    @PutMapping(&quot;/posts/{id}&quot;)
+    public ResponseEntity&lt;?&gt; updatePost(@PathVariable Long id, @RequestBody Map&lt;String, Object&gt; payload) {
+<span class="fc" id="L105">        Optional&lt;DiscussionPost&gt; opt = postRepository.findById(id);</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (opt.isEmpty()) {</span>
+<span class="nc" id="L107">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Post not found&quot;));</span>
+        }
+
+<span class="fc" id="L110">        DiscussionPost post = opt.get();</span>
+<span class="pc bpc" id="L111" title="2 of 4 branches missed.">        if (payload.containsKey(&quot;title&quot;) &amp;&amp; payload.get(&quot;title&quot;) != null) {</span>
+<span class="fc" id="L112">            post.setTitle((String) payload.get(&quot;title&quot;));</span>
+        }
+<span class="pc bpc" id="L114" title="2 of 4 branches missed.">        if (payload.containsKey(&quot;content&quot;) &amp;&amp; payload.get(&quot;content&quot;) != null) {</span>
+<span class="fc" id="L115">            post.setContent((String) payload.get(&quot;content&quot;));</span>
+        }
+
+<span class="fc" id="L118">        DiscussionPost updated = postRepository.save(post);</span>
+<span class="fc" id="L119">        return ResponseEntity.ok(updated);</span>
+    }
+
+    /**
+     * Delete a discussion post.
+     * DELETE /posts/{id}
+     */
+    @DeleteMapping(&quot;/posts/{id}&quot;)
+    public ResponseEntity&lt;?&gt; deletePost(@PathVariable Long id) {
+<span class="pc bpc" id="L128" title="1 of 2 branches missed.">        if (!postRepository.existsById(id)) {</span>
+<span class="nc" id="L129">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Post not found&quot;));</span>
+        }
+<span class="fc" id="L131">        postRepository.deleteById(id);</span>
+<span class="fc" id="L132">        return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Post deleted successfully&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

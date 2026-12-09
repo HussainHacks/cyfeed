@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@drawable/bg_gradient_cardinal">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_margin="24dp" android:padding="24dp" android:orientation="vertical"
+        android:background="@drawable/bg_card_white">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="CyFeed · Create account" android:textSize="26sp"
+            android:textStyle="bold" android:textColor="@color/cyfeedInk" />
+        <EditText android:id="@+id/signupName" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="Name (used to log in)"
+            android:inputType="textPersonName" />
+        <EditText android:id="@+id/signupEmail" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="Email"
+            android:inputType="textEmailAddress" />
+        <EditText android:id="@+id/signupPassword" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="Password"
+            android:inputType="textPassword" />
+        <EditText android:id="@+id/signupConfirmation" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="Confirm password"
+            android:inputType="textPassword" />
+        <Button android:id="@+id/signupSubmit" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Sign up"
+            android:backgroundTint="@color/cyfeedCardinal" android:textColor="@color/white" />
+        <Button android:id="@+id/signupBack" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Back to login"
+            android:textColor="@color/isu_cardinal_dark" android:textStyle="bold"
+            app:backgroundTint="@color/isu_gold" />
+        <TextView android:id="@+id/signupStatus" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:accessibilityLiveRegion="polite"
+            android:textColor="@color/cyfeedInk" />
+    </LinearLayout>
+</ScrollView>

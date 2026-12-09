@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">AndroidExample</string>
+
+    <string-array name="event_categories">
+        <item>Sports</item>
+        <item>Free Food</item>
+        <item>Academic</item>
+        <item>Club Meeting</item>
+        <item>Entertainment</item>
+    </string-array>
+</resources>

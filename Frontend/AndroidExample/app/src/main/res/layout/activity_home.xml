@@ -1,0 +1,551 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/isu_cream"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/home_bg_header"
+        android:orientation="vertical"
+        android:paddingStart="22dp"
+        android:paddingTop="28dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="CyFeed"
+            android:textColor="@color/white"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Discover what is happening at Iowa State"
+            android:textColor="@color/isu_gold"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="16dp">
+
+            <!-- ================= EVENTS TAB ================= -->
+            <LinearLayout
+                android:id="@+id/tab_events"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <Button android:id="@+id/my_schedule_button" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="48dp"
+                    android:text="My Schedule · Calendar &amp; conflicts"
+                    android:backgroundTint="@color/isu_cardinal" android:textColor="@color/white" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@id/event_search"
+                    android:text="Find events"
+                    android:textColor="@color/isu_cardinal_dark"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/event_search"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/home_bg_pill"
+                    android:hint="Search by event name or location"
+                    android:imeOptions="actionDone"
+                    android:inputType="text"
+                    android:minHeight="48dp"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:saveEnabled="false"
+                    android:singleLine="true"
+                    android:textColor="@color/cyfeed_text"
+                    android:textColorHint="@color/cyfeedMuted" />
+
+                <Button
+                    android:id="@+id/refresh_events_button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="@color/isu_gold"
+                    android:text="Refresh events"
+                    android:textColor="@color/isu_cardinal_dark"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/create_event_button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="@color/isu_cardinal"
+                    android:text="Create event"
+                    android:textColor="@color/white" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Creating and managing events requires a Staff or Admin account."
+                    android:textColor="@color/cyfeedMuted"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:labelFor="@id/event_category_filter"
+                    android:text="Category"
+                    android:textColor="@color/cyfeed_text" />
+
+                <Spinner
+                    android:id="@+id/event_category_filter"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:saveEnabled="false"
+                    android:spinnerMode="dropdown" />
+
+                <Spinner
+                    android:id="@+id/event_order"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:contentDescription="Sort events"
+                    android:saveEnabled="false" />
+
+                <CheckBox
+                    android:id="@+id/hide_cancelled_events"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:saveEnabled="false"
+                    android:text="Hide canceled events" />
+
+                <CheckBox
+                    android:id="@+id/saved_events_only"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="@color/isu_cardinal"
+                    android:minHeight="48dp"
+                    android:saveEnabled="false"
+                    android:text="Saved only"
+                    android:textColor="@color/cyfeed_text" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Saved events stay on this device for your account."
+                    android:textColor="@color/cyfeed_text"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/clear_event_filters"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="@color/isu_gold"
+                    android:text="Clear filters"
+                    android:textColor="@color/isu_cardinal_dark" />
+
+                <TextView
+                    android:id="@+id/events_status_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="Loading campus events..."
+                    android:textColor="@color/cyfeed_text"
+                    android:textSize="15sp" />
+
+                <LinearLayout
+                    android:id="@+id/events_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- ================= GROUPS TAB ================= -->
+            <LinearLayout
+                android:id="@+id/tab_groups"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/HomeSectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Your groups" />
+
+                <LinearLayout
+                    android:id="@+id/home_my_groups_button"
+                    style="@style/HomeTile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp">
+
+                    <ImageView
+                        style="@style/HomeTileIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:backgroundTint="@color/isu_gold"
+                        android:src="@drawable/home_ic_groups"
+                        android:tint="@color/isu_cardinal_dark" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/HomeTileTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="My Groups" />
+
+                        <TextView
+                            style="@style/HomeTileSub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Join, create and leave groups" />
+                    </LinearLayout>
+
+                    <ImageView
+                        style="@style/HomeChevron"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/chat_button"
+                    style="@style/HomeTile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp">
+
+                    <ImageView
+                        style="@style/HomeTileIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:backgroundTint="@color/isu_cardinal"
+                        android:src="@drawable/home_ic_chat"
+                        android:tint="@color/white" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/HomeTileTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Group chat" />
+
+                        <TextView
+                            style="@style/HomeTileSub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Message your group live" />
+                    </LinearLayout>
+
+                    <ImageView
+                        style="@style/HomeChevron"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ================= ORGS TAB ================= -->
+            <LinearLayout
+                android:id="@+id/tab_orgs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/HomeSectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Organizations" />
+
+                <LinearLayout
+                    android:id="@+id/organizations_button"
+                    style="@style/HomeTile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp">
+
+                    <ImageView
+                        style="@style/HomeTileIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:backgroundTint="@color/isu_cardinal"
+                        android:src="@drawable/home_ic_orgs"
+                        android:tint="@color/white" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/HomeTileTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Organizations" />
+
+                        <TextView
+                            style="@style/HomeTileSub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Browse and join clubs" />
+                    </LinearLayout>
+
+                    <ImageView
+                        style="@style/HomeChevron"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/event_notifications_button"
+                    style="@style/HomeTile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp">
+
+                    <ImageView
+                        style="@style/HomeTileIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:backgroundTint="@color/isu_gold"
+                        android:src="@drawable/home_ic_bell"
+                        android:tint="@color/isu_cardinal_dark" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/HomeTileTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Live event notifications" />
+
+                        <TextView
+                            style="@style/HomeTileSub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Event updates as they happen" />
+                    </LinearLayout>
+
+                    <ImageView
+                        style="@style/HomeChevron"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ================= PROFILE TAB ================= -->
+            <LinearLayout
+                android:id="@+id/tab_profile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/HomeSectionTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Your account" />
+
+                <LinearLayout
+                    android:id="@+id/profile_button"
+                    style="@style/HomeTile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp">
+
+                    <ImageView
+                        style="@style/HomeTileIcon"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:backgroundTint="@color/isu_cardinal"
+                        android:src="@drawable/home_ic_profile"
+                        android:tint="@color/white" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/HomeTileTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="My profile" />
+
+                        <TextView
+                            style="@style/HomeTileSub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Edit your name, major and bio" />
+                    </LinearLayout>
+
+                    <ImageView
+                        style="@style/HomeChevron"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/logout_button"
+                    style="@style/HomeTile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/home_ic_logout"
+                        android:tint="@color/isu_cardinal_dark" />
+
+                    <TextView
+                        style="@style/HomeSectionTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="Log out"
+                        android:textSize="15sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- ================= BOTTOM NAV BAR ================= -->
+    <LinearLayout
+        android:id="@+id/home_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/home_bg_pill"
+        android:orientation="horizontal"
+        android:padding="6dp">
+
+        <LinearLayout
+            style="@style/HomeNavItem"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@null"
+                android:src="@drawable/home_ic_events" />
+
+            <TextView
+                style="@style/HomeNavLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Events" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/HomeNavItem"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@null"
+                android:src="@drawable/home_ic_groups" />
+
+            <TextView
+                style="@style/HomeNavLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Groups" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/HomeNavItem"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@null"
+                android:src="@drawable/home_ic_orgs" />
+
+            <TextView
+                style="@style/HomeNavLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Orgs" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/HomeNavItem"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@null"
+                android:src="@drawable/home_ic_profile" />
+
+            <TextView
+                style="@style/HomeNavLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Profile" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

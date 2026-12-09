@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscussionGroupController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cyfeed-backend</a> &gt; <a href="index.source.html" class="el_package">com.cs309.exp1.controller</a> &gt; <span class="el_source">DiscussionGroupController.java</span></div><h1>DiscussionGroupController.java</h1><pre class="source lang-java linenums">package com.cs309.exp1.controller;
+
+import com.cs309.exp1.model.DiscussionGroup;
+import com.cs309.exp1.model.GroupMember;
+import com.cs309.exp1.model.User;
+import com.cs309.exp1.repository.DiscussionGroupRepository;
+import com.cs309.exp1.repository.GroupMemberRepository;
+import com.cs309.exp1.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * DiscussionGroupController
+ * REST controller for managing discussion groups, membership registration, and member queries.
+ * 
+ * @author Syed Hussain (syedhuss)
+ */
+@RestController
+@RequestMapping(&quot;/groups&quot;)
+<span class="fc" id="L35">public class DiscussionGroupController {</span>
+
+    @Autowired
+    private DiscussionGroupRepository groupRepository;
+
+    @Autowired
+    private GroupMemberRepository memberRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    /**
+     * List all discussion groups, with optional search and category filters.
+     * GET /groups
+     * GET /groups?category=Academics
+     * GET /groups?search=Science
+     */
+    @GetMapping
+    public ResponseEntity&lt;List&lt;DiscussionGroup&gt;&gt; getAllGroups(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String search) {
+
+<span class="pc bpc" id="L57" title="1 of 4 branches missed.">        if (category != null &amp;&amp; !category.trim().isEmpty()) {</span>
+<span class="fc" id="L58">            return ResponseEntity.ok(groupRepository.findByCategoryIgnoreCase(category.trim()));</span>
+        }
+<span class="pc bpc" id="L60" title="2 of 4 branches missed.">        if (search != null &amp;&amp; !search.trim().isEmpty()) {</span>
+<span class="fc" id="L61">            return ResponseEntity.ok(groupRepository.findByNameContainingIgnoreCase(search.trim()));</span>
+        }
+<span class="nc" id="L63">        return ResponseEntity.ok(groupRepository.findAll());</span>
+    }
+
+    /**
+     * Get details of a single discussion group by ID.
+     * GET /groups/{id}
+     */
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; getGroupById(@PathVariable Long id) {
+<span class="fc" id="L72">        Optional&lt;DiscussionGroup&gt; group = groupRepository.findById(id);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (group.isPresent()) {</span>
+<span class="nc" id="L74">            return ResponseEntity.ok(group.get());</span>
+        }
+<span class="fc" id="L76">        return ResponseEntity.status(HttpStatus.NOT_FOUND)</span>
+<span class="fc" id="L77">                .body(Map.of(&quot;error&quot;, &quot;Discussion group not found with id &quot; + id));</span>
+    }
+
+    /**
+     * Create a new discussion group and automatically assign creator as OWNER.
+     * POST /groups
+     * Body: { &quot;name&quot;: &quot;CS 309 Study&quot;, &quot;description&quot;: &quot;Group for project prep&quot;, &quot;category&quot;: &quot;Academics&quot;, &quot;creatorId&quot;: 1 }
+     */
+    @PostMapping
+    public ResponseEntity&lt;?&gt; createGroup(@RequestBody Map&lt;String, Object&gt; payload) {
+<span class="fc" id="L87">        String name = (String) payload.get(&quot;name&quot;);</span>
+<span class="fc" id="L88">        String description = (String) payload.get(&quot;description&quot;);</span>
+<span class="fc" id="L89">        String category = (String) payload.get(&quot;category&quot;);</span>
+
+<span class="pc bpc" id="L91" title="2 of 4 branches missed.">        if (name == null || name.trim().isEmpty()) {</span>
+<span class="nc" id="L92">            return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;Group name is required&quot;));</span>
+        }
+
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (groupRepository.findByName(name.trim()).isPresent()) {</span>
+<span class="fc" id="L96">            return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;Group name already exists&quot;));</span>
+        }
+
+<span class="fc" id="L99">        User creator = null;</span>
+<span class="pc bpc" id="L100" title="1 of 4 branches missed.">        if (payload.containsKey(&quot;creatorId&quot;) &amp;&amp; payload.get(&quot;creatorId&quot;) != null) {</span>
+<span class="fc" id="L101">            Long creatorId = Long.valueOf(payload.get(&quot;creatorId&quot;).toString());</span>
+<span class="fc" id="L102">            creator = userRepository.findById(creatorId).orElse(null);</span>
+        }
+
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        DiscussionGroup newGroup = new DiscussionGroup(name.trim(), description, (category != null ? category : &quot;General&quot;), creator);</span>
+<span class="fc" id="L106">        DiscussionGroup savedGroup = groupRepository.save(newGroup);</span>
+
+        // Automatically assign creator as OWNER in group_members table
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (creator != null) {</span>
+<span class="fc" id="L110">            GroupMember ownerMembership = new GroupMember(savedGroup, creator, &quot;OWNER&quot;);</span>
+<span class="fc" id="L111">            memberRepository.save(ownerMembership);</span>
+        }
+
+<span class="fc" id="L114">        return ResponseEntity.status(HttpStatus.CREATED).body(savedGroup);</span>
+    }
+
+    /**
+     * Update an existing group's information.
+     * PUT /groups/{id}
+     */
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; updateGroup(@PathVariable Long id, @RequestBody Map&lt;String, Object&gt; payload) {
+<span class="fc" id="L123">        Optional&lt;DiscussionGroup&gt; opt = groupRepository.findById(id);</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        if (opt.isEmpty()) {</span>
+<span class="nc" id="L125">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Group not found&quot;));</span>
+        }
+
+<span class="fc" id="L128">        DiscussionGroup group = opt.get();</span>
+<span class="pc bpc" id="L129" title="3 of 4 branches missed.">        if (payload.containsKey(&quot;name&quot;) &amp;&amp; payload.get(&quot;name&quot;) != null) {</span>
+<span class="nc" id="L130">            group.setName((String) payload.get(&quot;name&quot;));</span>
+        }
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">        if (payload.containsKey(&quot;description&quot;)) {</span>
+<span class="fc" id="L133">            group.setDescription((String) payload.get(&quot;description&quot;));</span>
+        }
+<span class="pc bpc" id="L135" title="3 of 4 branches missed.">        if (payload.containsKey(&quot;category&quot;) &amp;&amp; payload.get(&quot;category&quot;) != null) {</span>
+<span class="nc" id="L136">            group.setCategory((String) payload.get(&quot;category&quot;));</span>
+        }
+
+<span class="fc" id="L139">        DiscussionGroup updated = groupRepository.save(group);</span>
+<span class="fc" id="L140">        return ResponseEntity.ok(updated);</span>
+    }
+
+    /**
+     * Delete a discussion group.
+     * DELETE /groups/{id}
+     */
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; deleteGroup(@PathVariable Long id) {
+<span class="pc bpc" id="L149" title="1 of 2 branches missed.">        if (!groupRepository.existsById(id)) {</span>
+<span class="nc" id="L150">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Group not found&quot;));</span>
+        }
+<span class="fc" id="L152">        groupRepository.deleteById(id);</span>
+<span class="fc" id="L153">        return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Discussion group deleted successfully&quot;));</span>
+    }
+
+    /**
+     * Join a discussion group.
+     * POST /groups/{groupId}/join/{userId}
+     */
+    @PostMapping(&quot;/{groupId}/join/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; joinGroup(@PathVariable Long groupId, @PathVariable Long userId) {
+<span class="fc" id="L162">        Optional&lt;DiscussionGroup&gt; groupOpt = groupRepository.findById(groupId);</span>
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">        if (groupOpt.isEmpty()) {</span>
+<span class="nc" id="L164">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Group not found&quot;));</span>
+        }
+<span class="fc" id="L166">        Optional&lt;User&gt; userOpt = userRepository.findById(userId);</span>
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">        if (userOpt.isEmpty()) {</span>
+<span class="nc" id="L168">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;User not found&quot;));</span>
+        }
+
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">        if (memberRepository.existsByGroupIdAndUserId(groupId, userId)) {</span>
+<span class="nc" id="L172">            return ResponseEntity.badRequest().body(Map.of(&quot;message&quot;, &quot;User is already a member of this group&quot;));</span>
+        }
+
+<span class="fc" id="L175">        GroupMember membership = new GroupMember(groupOpt.get(), userOpt.get(), &quot;MEMBER&quot;);</span>
+<span class="fc" id="L176">        GroupMember saved = memberRepository.save(membership);</span>
+
+<span class="fc" id="L178">        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(</span>
+                &quot;message&quot;, &quot;Successfully joined group&quot;,
+                &quot;groupId&quot;, groupId,
+                &quot;userId&quot;, userId,
+<span class="fc" id="L182">                &quot;role&quot;, saved.getRole()</span>
+        ));
+    }
+
+    /**
+     * Leave a discussion group.
+     * DELETE /groups/{groupId}/leave/{userId}
+     */
+    @DeleteMapping(&quot;/{groupId}/leave/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; leaveGroup(@PathVariable Long groupId, @PathVariable Long userId) {
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">        if (!memberRepository.existsByGroupIdAndUserId(groupId, userId)) {</span>
+<span class="nc" id="L193">            return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;User is not a member of this group&quot;));</span>
+        }
+
+<span class="fc" id="L196">        memberRepository.deleteByGroupIdAndUserId(groupId, userId);</span>
+<span class="fc" id="L197">        return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Successfully left group&quot;));</span>
+    }
+
+    /**
+     * List all members of a discussion group.
+     * GET /groups/{groupId}/members
+     */
+    @GetMapping(&quot;/{groupId}/members&quot;)
+    public ResponseEntity&lt;?&gt; getGroupMembers(@PathVariable Long groupId) {
+<span class="pc bpc" id="L206" title="1 of 2 branches missed.">        if (!groupRepository.existsById(groupId)) {</span>
+<span class="nc" id="L207">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;error&quot;, &quot;Group not found&quot;));</span>
+        }
+<span class="fc" id="L209">        List&lt;GroupMember&gt; members = memberRepository.findByGroupId(groupId);</span>
+<span class="fc" id="L210">        return ResponseEntity.ok(members);</span>
+    }
+
+    /**
+     * List all discussion groups joined by a specific user.
+     * GET /groups/user/{userId}
+     */
+    @GetMapping(&quot;/user/{userId}&quot;)
+    public ResponseEntity&lt;?&gt; getUserGroups(@PathVariable Long userId) {
+<span class="fc" id="L219">        List&lt;GroupMember&gt; memberships = memberRepository.findByUserId(userId);</span>
+<span class="fc" id="L220">        List&lt;DiscussionGroup&gt; groups = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">        for (GroupMember m : memberships) {</span>
+<span class="pc bpc" id="L222" title="1 of 2 branches missed.">            if (m.getGroup() != null) {</span>
+<span class="fc" id="L223">                groups.add(m.getGroup());</span>
+            }
+<span class="fc" id="L225">        }</span>
+<span class="fc" id="L226">        return ResponseEntity.ok(groups);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

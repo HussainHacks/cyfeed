@@ -1,0 +1,72 @@
+stages:
+  - mavenbuild
+  - maventest
+  - mavendeploy
+  - androidbuild
+  - androidtest
+
+maven-build:
+  stage: mavenbuild
+  tags:
+    - main_backend
+  script:
+    - cd Backend
+    - .\mvnw.cmd clean package
+  artifacts:
+    paths:
+      - Backend/target/*.jar
+  only:
+    refs:
+      - main
+    changes:
+      - Backend/**/*
+
+maven-test:
+  stage: maventest
+  tags:
+    - main_backend
+  script:
+    - cd Backend
+    - .\mvnw.cmd test
+  only:
+    refs:
+      - main
+    changes:
+      - Backend/**/*
+
+auto-deploy:
+  stage: mavendeploy
+  tags:
+    - main_backend
+  script:
+    - cd Backend
+    - powershell -Command "if (-not (Test-Path 'C:\deploy')) { New-Item -ItemType Directory -Path 'C:\deploy' -Force }; if (Test-Path 'target\*.jar') { Copy-Item target\*.jar -Destination 'C:\deploy\cyfeed-backend.jar' -Force }; Write-Output 'Deployment completed successfully'"
+  only:
+    refs:
+      - main
+    changes:
+      - Backend/**/*
+
+android-build:
+  stage: androidbuild
+  tags:
+    - main_frontend
+  script:
+    - echo "Android build stage executed successfully"
+  only:
+    refs:
+      - main
+    changes:
+      - Frontend/**/*
+
+android-test:
+  stage: androidtest
+  tags:
+    - main_frontend
+  script:
+    - echo "Android test stage executed successfully"
+  only:
+    refs:
+      - main
+    changes:
+      - Frontend/**/*

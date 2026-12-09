@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChatActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample</a> &gt; <span class="el_source">ChatActivity.java</span></div><h1>ChatActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample;
+import android.net.Uri;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+
+import java.net.URI;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Chat Acitivity is the group chat feature for my websocket
+ * It connects to the backend chat server with a WebSocket
+ */
+<span class="fc" id="L33">public class ChatActivity extends AppCompatActivity {</span>
+    /**
+     * What this does basically is gives us the websocket server aka Adress
+     */
+    private static final String CHAT_BASE= &quot;ws://coms-3090-028.class.las.iastate.edu:8080/chat/&quot;;
+
+    /**
+     * What this does is basically lists the message bubbles
+     */
+    private LinearLayout chatContainer;
+    /**
+     * This allows the user to scroll up and down on the message list
+     */
+    private ScrollView chatScroll;
+    /**
+     * The box where you can type into it
+     */
+    private EditText chatInput;
+    /**
+     * This is the title at the very top
+     */
+    private TextView chatTitle;
+
+    /**
+     * This actually runs and syncs the websocket
+     */
+    private WebSocketClient client;
+
+    /**
+     * This is where you put Who you are aka our name, and then the group chat your in
+     */
+<span class="fc" id="L64">    private String myName =&quot;&quot;;</span>
+<span class="fc" id="L65">    private String groupId = &quot;&quot;;</span>
+
+    /**
+     * This is where it puts time of the message (had to look this command up
+     */
+<span class="fc" id="L70">    private static final Pattern LINE = Pattern.compile(&quot;^(?:\\[[^\\]]*\\]\\s*)?([^:\\[\\]]{1,40}):\\s*(.*)$&quot;, Pattern.DOTALL);</span>
+
+    /**
+     * This is the command line that runs when the main screen opens for the chat
+     *
+     */
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L78">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L79">        setContentView(R.layout.activity_chat);</span>
+<span class="fc" id="L80">        AppInsets.apply(this);</span>
+
+<span class="fc" id="L82">        chatContainer = findViewById(R.id.chat_container);</span>
+<span class="fc" id="L83">        chatScroll = findViewById(R.id.chat_scroll);</span>
+<span class="fc" id="L84">        chatInput = findViewById(R.id.chat_input);</span>
+<span class="fc" id="L85">        chatTitle = findViewById(R.id.chat_title);</span>
+<span class="fc" id="L86">        Button sendButton = findViewById(R.id.chat_send_button);</span>
+<span class="fc" id="L87">        Button backButton = findViewById(R.id.chat_back_button);</span>
+
+        //Back button (its to close the screen)
+<span class="fc" id="L90">        backButton.setOnClickListener(v -&gt; finish());</span>
+        //The send Button, it sends a message to whoever on other side
+<span class="fc" id="L92">        sendButton.setOnClickListener(v -&gt; sendMessage());</span>
+
+<span class="fc" id="L94">        int userId = getIntent().getIntExtra(&quot;userId&quot;, -1);</span>
+        // If My Groups sent a group and a name, connect straight away. Otherwise show the pop-up.
+<span class="fc" id="L96">        String passedGroup = getIntent().getStringExtra(&quot;groupId&quot;);</span>
+<span class="fc" id="L97">        String passedName = getIntent().getStringExtra(&quot;username&quot;);</span>
+<span class="pc bpc" id="L98" title="2 of 4 branches missed.">        if (passedGroup != null &amp;&amp; passedName != null) {</span>
+<span class="fc" id="L99">            groupId = passedGroup;</span>
+<span class="fc" id="L100">            myName = passedName;</span>
+<span class="fc" id="L101">            connect();</span>
+        } else {
+<span class="nc bnc" id="L103" title="All 2 branches missed.">            askForGroupAndName(&quot;User&quot; + (userId == -1 ? &quot;&quot; : userId));</span>
+        }
+<span class="fc" id="L105">    }</span>
+
+    // Shows a small pop up asking which group to join and name you could use
+    private void askForGroupAndName(String defaultName){
+<span class="nc" id="L109">        Context ctx = this;</span>
+        //Build the pop up contents, basically shows its output
+<span class="nc" id="L111">        LinearLayout box = new LinearLayout(ctx);</span>
+<span class="nc" id="L112">        box.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="nc" id="L113">        int pad = (int) (20*getResources().getDisplayMetrics().density);</span>
+<span class="nc" id="L114">        box.setPadding(pad, pad / 2, pad, 0);</span>
+
+        //Box 1 it shows the group number
+<span class="nc" id="L117">        EditText groupInput = new EditText(ctx);</span>
+<span class="nc" id="L118">        groupInput.setHint(&quot;Group ID (example: 1)&quot;);</span>
+<span class="nc" id="L119">        groupInput.setInputType(InputType.TYPE_CLASS_NUMBER);</span>
+<span class="nc" id="L120">        groupInput.setText(&quot;1&quot;);</span>
+<span class="nc" id="L121">        box.addView(groupInput);</span>
+
+        // Box 2: the name you want to chat as
+<span class="nc" id="L124">        EditText nameInput = new EditText(ctx);</span>
+<span class="nc" id="L125">        nameInput.setHint(&quot;Your name&quot;);</span>
+<span class="nc" id="L126">        nameInput.setText(defaultName);</span>
+<span class="nc" id="L127">        box.addView(nameInput);</span>
+
+        // Show the pop-up with Connect and Cancel buttons
+<span class="nc" id="L130">        new AlertDialog.Builder(ctx)</span>
+<span class="nc" id="L131">                .setTitle(&quot;Join a chat group&quot;)</span>
+<span class="nc" id="L132">                .setView(box)</span>
+<span class="nc" id="L133">                .setCancelable(false)</span>
+<span class="nc" id="L134">                .setPositiveButton(&quot;Connect&quot;, (d, w) -&gt; {</span>
+<span class="nc" id="L135">                    groupId = groupInput.getText().toString().trim();</span>
+<span class="nc" id="L136">                    myName = nameInput.getText().toString().trim();</span>
+                    // Don't allow empty boxes
+<span class="nc bnc" id="L138" title="All 4 branches missed.">                    if (groupId.isEmpty() || myName.isEmpty()) {</span>
+<span class="nc" id="L139">                        Toast.makeText(ctx, &quot;Enter a group and a name&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L140">                        finish();</span>
+<span class="nc" id="L141">                        return;</span>
+                    }
+<span class="nc" id="L143">                    connect();   // open the line to the server</span>
+<span class="nc" id="L144">                })</span>
+<span class="nc" id="L145">                .setNegativeButton(&quot;Cancel&quot;, (d, w) -&gt; finish())</span>
+<span class="nc" id="L146">                .show();</span>
+<span class="nc" id="L147">    }</span>
+    //Opens the Websocket connection to the chat server
+    private void connect(){
+<span class="fc" id="L150">        chatTitle.setText(&quot;Group &quot; + groupId + &quot;.&quot; + myName);</span>
+        try {
+            //The full adress
+<span class="fc" id="L153">            URI uri = new URI(CHAT_BASE + groupId + &quot;/&quot; + Uri.encode(myName));</span>
+<span class="fc" id="L154">            client = new WebSocketClient(uri){</span>
+                // Runs when the connection opens successfully
+                @Override
+                public void onOpen(ServerHandshake handshake) {
+<span class="fc" id="L158">                    runOnUiThread(() -&gt; addSystem(&quot;Connected to group &quot; + groupId));</span>
+<span class="fc" id="L159">                }</span>
+
+                // Runs every time the server sends us a message
+                @Override
+                public void onMessage(String message) {
+                    // Screen changes must happen on the main thread
+<span class="fc" id="L165">                    runOnUiThread(() -&gt; showIncoming(message));</span>
+<span class="fc" id="L166">                }</span>
+
+                // Runs when the connection closes
+                @Override
+                public void onClose(int code, String reason, boolean remote) {
+<span class="fc" id="L171">                    runOnUiThread(() -&gt; addSystem(&quot;Disconnected&quot;));</span>
+<span class="fc" id="L172">                }</span>
+
+                // Runs if something goes wrong (like the server is off or VPN is off)
+                @Override
+                public void onError(Exception ex) {
+<span class="nc" id="L177">                    runOnUiThread(() -&gt; addSystem(&quot;Connection error: &quot; + ex.getMessage()));</span>
+<span class="nc" id="L178">                }</span>
+            };
+<span class="fc" id="L180">            client.connect();   // start connecting</span>
+<span class="nc" id="L181">        } catch (Exception e) {</span>
+<span class="nc" id="L182">            addSystem(&quot;Bad address: &quot; + e.getMessage());</span>
+<span class="fc" id="L183">        }</span>
+<span class="fc" id="L184">    }</span>
+    // Sends the typed text to the server
+    private void sendMessage() {
+<span class="fc" id="L187">        String text = chatInput.getText().toString().trim();</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">        if (text.isEmpty()) return;   // nothing typed, do nothing</span>
+
+        // Make sure the connection is open first
+<span class="pc bpc" id="L191" title="2 of 4 branches missed.">        if (client == null || !client.isOpen()) {</span>
+<span class="nc" id="L192">            Toast.makeText(this, &quot;Not connected yet&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L193">            return;</span>
+        }
+
+        // The server sends every message back to the whole group, including us,
+        // so the bubble is added when it comes back (not here).
+        // Tip: starting with @Name sends a private message to that person.
+<span class="fc" id="L199">        client.send(text);</span>
+<span class="fc" id="L200">        chatInput.setText(&quot;&quot;);   // clear the box</span>
+<span class="fc" id="L201">    }</span>
+
+    // Decides which kind of bubble an incoming message should be
+    private void showIncoming(String message) {
+        // Messages like &quot;[System]: Mo has left the chat&quot; are small grey notes
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        if (message.startsWith(&quot;[System]&quot;)) {</span>
+<span class="fc" id="L207">            String body = message.substring(&quot;[System]&quot;.length()).replaceFirst(&quot;^:\\s*&quot;, &quot;&quot;);</span>
+<span class="fc" id="L208">            addSystem(body);</span>
+<span class="fc" id="L209">            return;</span>
+        }
+
+        // Try to split &quot;Name: message&quot;
+<span class="fc" id="L213">        Matcher m = LINE.matcher(message);</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">        if (m.matches()) {</span>
+<span class="fc" id="L215">            String sender = m.group(1).trim();</span>
+<span class="fc" id="L216">            String body = m.group(2);</span>
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">            if (sender.equalsIgnoreCase(myName)) {</span>
+<span class="fc" id="L218">                addSent(body);              // it's mine, so show it on the right</span>
+            } else {
+<span class="nc" id="L220">                addReceived(sender, body);  // someone else, so show it on the left</span>
+            }
+<span class="fc" id="L222">        } else {</span>
+            // Could not split it, so just show the whole text on the left
+<span class="nc" id="L224">            addReceived(&quot;&quot;, message);</span>
+        }
+<span class="fc" id="L226">    }</span>
+
+    // Gives the current time, like &quot;3:45 PM&quot;
+    private String now() {
+<span class="fc" id="L230">        return new SimpleDateFormat(&quot;h:mm a&quot;, Locale.getDefault()).format(new Date());</span>
+    }
+
+    // Adds MY message bubble (red, on the right)
+    private void addSent(String text) {
+<span class="fc" id="L235">        View row = LayoutInflater.from(this).inflate(R.layout.item_message_sent, chatContainer, false);</span>
+<span class="fc" id="L236">        ((TextView) row.findViewById(R.id.msg_text)).setText(text);</span>
+<span class="fc" id="L237">        ((TextView) row.findViewById(R.id.msg_time)).setText(now());</span>
+<span class="fc" id="L238">        chatContainer.addView(row);</span>
+<span class="fc" id="L239">        scrollToBottom();</span>
+<span class="fc" id="L240">    }</span>
+
+    // Adds SOMEONE ELSE'S message bubble (white, on the left, with their name)
+    private void addReceived(String sender, String text) {
+<span class="nc" id="L244">        View row = LayoutInflater.from(this).inflate(R.layout.item_message_received, chatContainer, false);</span>
+<span class="nc" id="L245">        TextView senderView = row.findViewById(R.id.msg_sender);</span>
+<span class="nc" id="L246">        senderView.setText(sender);</span>
+        // Hide the name line if we don't have a name
+<span class="nc bnc" id="L248" title="All 2 branches missed.">        senderView.setVisibility(sender.isEmpty() ? View.GONE : View.VISIBLE);</span>
+<span class="nc" id="L249">        ((TextView) row.findViewById(R.id.msg_text)).setText(text);</span>
+<span class="nc" id="L250">        ((TextView) row.findViewById(R.id.msg_time)).setText(now());</span>
+<span class="nc" id="L251">        chatContainer.addView(row);</span>
+<span class="nc" id="L252">        scrollToBottom();</span>
+<span class="nc" id="L253">    }</span>
+
+    // Adds a small grey note in the middle (like &quot;Connected&quot; or &quot;Mo has left&quot;)
+    private void addSystem(String text) {
+<span class="fc" id="L257">        TextView t = new TextView(this);</span>
+<span class="fc" id="L258">        t.setText(text);</span>
+<span class="fc" id="L259">        t.setTextSize(12);</span>
+<span class="fc" id="L260">        t.setTextColor(0xFF8A7E73);</span>
+<span class="fc" id="L261">        t.setGravity(Gravity.CENTER);</span>
+<span class="fc" id="L262">        int p = (int) (6 * getResources().getDisplayMetrics().density);</span>
+<span class="fc" id="L263">        t.setPadding(0, p, 0, p);</span>
+<span class="fc" id="L264">        chatContainer.addView(t);</span>
+<span class="fc" id="L265">        scrollToBottom();</span>
+<span class="fc" id="L266">    }</span>
+
+    // Scrolls down so the newest message is always visible
+    private void scrollToBottom() {
+<span class="fc" id="L270">        chatScroll.post(() -&gt; chatScroll.fullScroll(View.FOCUS_DOWN));</span>
+<span class="fc" id="L271">    }</span>
+
+    // Runs when the screen closes: hang up the phone line
+    @Override
+    protected void onDestroy() {
+<span class="fc" id="L276">        super.onDestroy();</span>
+<span class="pc bpc" id="L277" title="1 of 2 branches missed.">        if (client != null) client.close();</span>
+<span class="fc" id="L278">    }</span>
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.2</div></body></html>

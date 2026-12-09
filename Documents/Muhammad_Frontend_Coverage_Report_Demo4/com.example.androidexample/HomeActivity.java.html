@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HomeActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample</a> &gt; <span class="el_source">HomeActivity.java</span></div><h1>HomeActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/** Homepage that loads campus events from the team's Spring Boot backend. */
+<span class="fc" id="L33">public class HomeActivity extends AppCompatActivity {</span>
+    public static final String EXTRA_EVENT_ID = &quot;EVENT_ID&quot;;
+
+    public static final String EXTRA_EVENT_NAME = &quot;EVENT_NAME&quot;;
+    public static final String EXTRA_EVENT_CATEGORY = &quot;EVENT_CATEGORY&quot;;
+    public static final String EXTRA_EVENT_LOCATION = &quot;EVENT_LOCATION&quot;;
+    public static final String EXTRA_EVENT_CAPACITY = &quot;EVENT_CAPACITY&quot;;
+
+    private LinearLayout eventsContainer;
+    private TextView statusText;
+    private EditText searchInput;
+    private Spinner categoryFilter;
+    private CheckBox savedOnly;
+    private CheckBox hideCancelled;
+    private Spinner eventOrder;
+    private SavedEventsStore savedEvents;
+<span class="fc" id="L49">    private final List&lt;JSONObject&gt; events = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L50">    private final List&lt;String&gt; categoryKeys = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L51">    private String selectedCategory = &quot;&quot;;</span>
+    private boolean loading;
+    private boolean loadFailed;
+    private JsonArrayRequest eventsRequest;
+
+    // ADDED: which user logged in. LoginActivity hands us this id.
+    private int userId;
+
+    // Tabs: the four sections and the bottom bar that switches between them.
+    private View[] tabSections;
+    private ViewGroup homeNav;
+<span class="fc" id="L62">    private int currentTab = 0;</span>
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L66">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L67">        setContentView(R.layout.activity_home);</span>
+
+        // Read the signed-in user's ID passed by LoginActivity.
+<span class="fc" id="L70">        userId = getIntent().getIntExtra(&quot;userId&quot;, -1);</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if (userId &lt;= 0) {</span>
+<span class="nc" id="L72">            Intent login = new Intent(this, LoginActivity.class);</span>
+<span class="nc" id="L73">            login.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);</span>
+<span class="nc" id="L74">            startActivity(login);</span>
+<span class="nc" id="L75">            finish();</span>
+<span class="nc" id="L76">            return;</span>
+        }
+<span class="fc" id="L78">        savedEvents = new SavedEventsStore(this, userId);</span>
+
+<span class="fc" id="L80">        eventsContainer = findViewById(R.id.events_container);</span>
+<span class="fc" id="L81">        statusText = findViewById(R.id.events_status_text);</span>
+<span class="fc" id="L82">        searchInput = findViewById(R.id.event_search);</span>
+<span class="fc" id="L83">        categoryFilter = findViewById(R.id.event_category_filter);</span>
+<span class="fc" id="L84">        savedOnly = findViewById(R.id.saved_events_only);</span>
+<span class="fc" id="L85">        hideCancelled = findViewById(R.id.hide_cancelled_events);</span>
+<span class="fc" id="L86">        eventOrder = findViewById(R.id.event_order);</span>
+<span class="fc" id="L87">        eventOrder.setAdapter(new ArrayAdapter&lt;&gt;(this, android.R.layout.simple_spinner_dropdown_item,</span>
+                new String[]{&quot;Server order&quot;, &quot;Start time: earliest first&quot;, &quot;Name: A–Z&quot;}));
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (savedInstanceState != null) {</span>
+<span class="fc" id="L90">            selectedCategory = savedInstanceState.getString(&quot;eventCategory&quot;, &quot;&quot;);</span>
+<span class="fc" id="L91">            searchInput.setText(savedInstanceState.getString(&quot;eventQuery&quot;, &quot;&quot;));</span>
+<span class="fc" id="L92">            savedOnly.setChecked(savedInstanceState.getBoolean(&quot;savedOnly&quot;, false));</span>
+<span class="fc" id="L93">            hideCancelled.setChecked(savedInstanceState.getBoolean(&quot;hideCancelled&quot;, false));</span>
+<span class="fc" id="L94">            eventOrder.setSelection(savedInstanceState.getInt(&quot;eventOrder&quot;, 0));</span>
+        }
+<span class="fc" id="L96">        savedOnly.setOnCheckedChangeListener((button, checked) -&gt; renderEvents());</span>
+<span class="pc" id="L97">        hideCancelled.setOnCheckedChangeListener((button, checked) -&gt; renderEvents());</span>
+<span class="fc" id="L98">        eventOrder.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {</span>
+<span class="fc" id="L99">            public void onItemSelected(AdapterView&lt;?&gt; parent, View view, int position, long id) { renderEvents(); }</span>
+<span class="nc" id="L100">            public void onNothingSelected(AdapterView&lt;?&gt; parent) { }</span>
+        });
+<span class="fc" id="L102">        updateCategories();</span>
+<span class="fc" id="L103">        searchInput.addTextChangedListener(new TextWatcher() {</span>
+<span class="fc" id="L104">            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }</span>
+<span class="fc" id="L105">            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { renderEvents(); }</span>
+<span class="fc" id="L106">            @Override public void afterTextChanged(Editable s) { }</span>
+        });
+<span class="fc" id="L108">        categoryFilter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {</span>
+            @Override public void onItemSelected(AdapterView&lt;?&gt; parent, View view, int position, long id) {
+<span class="fc" id="L110">                selectedCategory = categoryKeys.get(position);</span>
+<span class="fc" id="L111">                renderEvents();</span>
+<span class="fc" id="L112">            }</span>
+<span class="nc" id="L113">            @Override public void onNothingSelected(AdapterView&lt;?&gt; parent) { }</span>
+        });
+<span class="fc" id="L115">        findViewById(R.id.clear_event_filters).setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L116">            selectedCategory = &quot;&quot;;</span>
+<span class="fc" id="L117">            savedOnly.setChecked(false);</span>
+<span class="fc" id="L118">            hideCancelled.setChecked(false); eventOrder.setSelection(0);</span>
+<span class="fc" id="L119">            categoryFilter.setSelection(0);</span>
+<span class="fc" id="L120">            searchInput.setText(&quot;&quot;);</span>
+<span class="fc" id="L121">            renderEvents();</span>
+<span class="fc" id="L122">        });</span>
+<span class="fc" id="L123">        View refreshButton = findViewById(R.id.refresh_events_button);</span>
+<span class="fc" id="L124">        View profileButton = findViewById(R.id.profile_button); // ADDED</span>
+
+<span class="fc" id="L126">        refreshButton.setOnClickListener(view -&gt; loadEvents());</span>
+<span class="fc" id="L127">        findViewById(R.id.organizations_button).setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L128">            Intent intent = new Intent(this, OrganizationMembershipActivity.class);</span>
+<span class="fc" id="L129">            intent.putExtra(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L130">            startActivity(intent);</span>
+<span class="fc" id="L131">        });</span>
+<span class="fc" id="L132">        findViewById(R.id.event_notifications_button).setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L133">            Intent intent = new Intent(this, EventNotificationsActivity.class);</span>
+<span class="fc" id="L134">            intent.putExtra(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L135">            startActivity(intent);</span>
+<span class="fc" id="L136">        });</span>
+<span class="fc" id="L137">        android.view.View create = findViewById(R.id.create_event_button);</span>
+<span class="fc" id="L138">        create.setEnabled(false);</span>
+<span class="fc" id="L139">        com.android.volley.toolbox.JsonObjectRequest roleRequest = new com.android.volley.toolbox.JsonObjectRequest(</span>
+                Request.Method.GET, Const.URL_USERS + &quot;/&quot; + userId, null,
+<span class="fc" id="L141">                user -&gt; create.setEnabled(EventPermissions.manages(user.optString(&quot;role&quot;))),</span>
+<span class="nc" id="L142">                error -&gt; create.setEnabled(false));</span>
+<span class="fc" id="L143">        roleRequest.setShouldCache(false);</span>
+<span class="fc" id="L144">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(roleRequest);</span>
+<span class="fc" id="L145">        create.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L146">            Intent intent = new Intent(this, EventEditorActivity.class);</span>
+<span class="nc" id="L147">            intent.putExtra(&quot;userId&quot;, userId); startActivity(intent);</span>
+<span class="nc" id="L148">        });</span>
+
+        // ADDED: open the Edit Profile screen for the logged-in user.
+<span class="fc" id="L151">        profileButton.setOnClickListener(view -&gt; {</span>
+<span class="fc" id="L152">            Intent intent = new Intent(HomeActivity.this, EditProfileActivity.class);</span>
+<span class="fc" id="L153">            intent.putExtra(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L154">            startActivity(intent);</span>
+<span class="fc" id="L155">        });</span>
+
+        // ADDED: log out and return to the login screen.
+<span class="fc" id="L158">        View logoutButton = findViewById(R.id.logout_button);</span>
+<span class="fc" id="L159">        logoutButton.setOnClickListener(view -&gt; {</span>
+<span class="fc" id="L160">            Intent intent = new Intent(HomeActivity.this, LoginActivity.class);</span>
+<span class="fc" id="L161">            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);</span>
+<span class="fc" id="L162">            startActivity(intent);</span>
+<span class="fc" id="L163">            finish();</span>
+<span class="fc" id="L164">        });</span>
+
+
+        // Added open the group chat screen for the user
+<span class="fc" id="L168">        View chatButton = findViewById(R.id.chat_button);</span>
+<span class="fc" id="L169">        chatButton.setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L170">            Intent i = new Intent(HomeActivity.this, ChatActivity.class);</span>
+<span class="fc" id="L171">            i.putExtra(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L172">            startActivity(i);</span>
+<span class="fc" id="L173">        });</span>
+
+        // Open My Groups (list, join, leave, create) from the Groups tab.
+<span class="fc" id="L176">        findViewById(R.id.home_my_groups_button).setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L177">            Intent intent = new Intent(this, MyGroupsActivity.class);</span>
+<span class="fc" id="L178">            intent.putExtra(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L179">            startActivity(intent);</span>
+<span class="fc" id="L180">        });</span>
+
+        // Bottom tab bar: tapping a tab shows one section and hides the others.
+<span class="fc" id="L183">        homeNav = findViewById(R.id.home_nav);</span>
+<span class="fc" id="L184">        tabSections = new View[]{</span>
+<span class="fc" id="L185">                findViewById(R.id.tab_events), findViewById(R.id.tab_groups),</span>
+<span class="fc" id="L186">                findViewById(R.id.tab_orgs), findViewById(R.id.tab_profile)};</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        for (int i = 0; i &lt; homeNav.getChildCount(); i++) {</span>
+<span class="fc" id="L188">            final int position = i;</span>
+<span class="fc" id="L189">            homeNav.getChildAt(i).setOnClickListener(v -&gt; showTab(position));</span>
+        }
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        showTab(savedInstanceState == null ? 0 : savedInstanceState.getInt(&quot;homeTab&quot;, 0));</span>
+
+<span class="fc" id="L193">    }</span>
+    /** Shows one tab's section and highlights its icon in the bottom bar. */
+    private void showTab(int position) {
+<span class="fc" id="L196">        currentTab = position;</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        for (int i = 0; i &lt; tabSections.length; i++) {</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">            tabSections[i].setVisibility(i == position ? View.VISIBLE : View.GONE);</span>
+        }
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        for (int i = 0; i &lt; homeNav.getChildCount(); i++) {</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">            boolean selected = i == position;</span>
+<span class="fc" id="L202">            ViewGroup item = (ViewGroup) homeNav.getChildAt(i);</span>
+<span class="fc" id="L203">            ImageView icon = (ImageView) item.getChildAt(0);</span>
+<span class="fc" id="L204">            TextView label = (TextView) item.getChildAt(1);</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">            int color = ContextCompat.getColor(this, selected ? R.color.isu_cardinal : R.color.cyfeedMuted);</span>
+<span class="fc" id="L206">            icon.setColorFilter(color);</span>
+<span class="fc" id="L207">            label.setTextColor(color);</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">            if (selected) {</span>
+<span class="fc" id="L209">                item.setBackgroundResource(R.drawable.home_bg_icon);</span>
+<span class="fc" id="L210">                item.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFF9E3E7));</span>
+            } else {
+<span class="fc" id="L212">                item.setBackground(null);</span>
+<span class="fc" id="L213">                item.setBackgroundTintList(null);</span>
+            }
+        }
+<span class="fc" id="L216">    }</span>
+
+    @Override protected void onResume() {
+<span class="fc" id="L219">        super.onResume();</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">        if (userId &gt; 0) loadEvents();</span>
+<span class="fc" id="L221">    }</span>
+
+    @Override protected void onStop() {
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">        if (eventsRequest != null) eventsRequest.cancel();</span>
+<span class="fc" id="L225">        super.onStop();</span>
+<span class="fc" id="L226">    }</span>
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">        if (searchInput != null) {</span>
+<span class="fc" id="L230">            state.putString(&quot;eventQuery&quot;, searchInput.getText().toString());</span>
+<span class="fc" id="L231">            state.putString(&quot;eventCategory&quot;, selectedCategory);</span>
+<span class="fc" id="L232">            state.putBoolean(&quot;savedOnly&quot;, savedOnly.isChecked());</span>
+<span class="fc" id="L233">            state.putBoolean(&quot;hideCancelled&quot;, hideCancelled.isChecked());</span>
+<span class="fc" id="L234">            state.putInt(&quot;eventOrder&quot;, eventOrder.getSelectedItemPosition());</span>
+        }
+<span class="fc" id="L236">        state.putInt(&quot;homeTab&quot;, currentTab);</span>
+<span class="fc" id="L237">        super.onSaveInstanceState(state);</span>
+<span class="fc" id="L238">    }</span>
+
+    private void loadEvents() {
+<span class="fc bfc" id="L241" title="All 2 branches covered.">        if (eventsRequest != null) eventsRequest.cancel();</span>
+<span class="fc" id="L242">        loading = true;</span>
+<span class="fc" id="L243">        loadFailed = false;</span>
+<span class="fc" id="L244">        renderEvents();</span>
+
+<span class="fc" id="L246">        eventsRequest = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                BackendConfig.BASE_URL + &quot;/events&quot;,
+                null,
+                response -&gt; {
+<span class="fc" id="L251">                    loading = false;</span>
+<span class="fc" id="L252">                    events.clear();</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">                    for (int index = 0; index &lt; response.length(); index++) {</span>
+<span class="fc" id="L254">                        JSONObject event = response.optJSONObject(index);</span>
+<span class="pc bpc" id="L255" title="1 of 2 branches missed.">                        if (event != null) {</span>
+<span class="fc" id="L256">                            events.add(event);</span>
+                        }
+                    }
+<span class="fc" id="L259">                    updateCategories();</span>
+<span class="fc" id="L260">                    renderEvents();</span>
+<span class="fc" id="L261">                },</span>
+                error -&gt; {
+<span class="nc" id="L263">                    loading = false;</span>
+<span class="nc" id="L264">                    loadFailed = true;</span>
+<span class="nc" id="L265">                    renderEvents();</span>
+<span class="nc" id="L266">                }</span>
+        );
+
+        // Re-check the server on refresh and after editing/deleting an event.
+<span class="fc" id="L270">        eventsRequest.setShouldCache(false);</span>
+<span class="fc" id="L271">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(eventsRequest);</span>
+<span class="fc" id="L272">    }</span>
+
+    private void updateCategories() {
+<span class="fc" id="L275">        Map&lt;String, String&gt; categories = new TreeMap&lt;&gt;();</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">        for (JSONObject event : events) {</span>
+<span class="fc" id="L277">            String category = event.optString(&quot;category&quot;, &quot;&quot;).trim();</span>
+<span class="pc bpc" id="L278" title="1 of 2 branches missed.">            if (!category.isEmpty()) categories.put(EventSearch.normalize(category), category);</span>
+<span class="fc" id="L279">        }</span>
+        // Retain a selected category if its final event was removed or renamed.
+<span class="fc bfc" id="L281" title="All 2 branches covered.">        if (!selectedCategory.isEmpty()) categories.putIfAbsent(selectedCategory, selectedCategory);</span>
+<span class="fc" id="L282">        categoryKeys.clear();</span>
+<span class="fc" id="L283">        categoryKeys.add(&quot;&quot;);</span>
+<span class="fc" id="L284">        List&lt;String&gt; labels = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L285">        labels.add(&quot;All categories&quot;);</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        for (Map.Entry&lt;String, String&gt; category : categories.entrySet()) {</span>
+<span class="fc" id="L287">            categoryKeys.add(category.getKey());</span>
+<span class="fc" id="L288">            labels.add(category.getValue());</span>
+<span class="fc" id="L289">        }</span>
+<span class="fc" id="L290">        ArrayAdapter&lt;String&gt; adapter = new ArrayAdapter&lt;&gt;(this, android.R.layout.simple_spinner_item, labels);</span>
+<span class="fc" id="L291">        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);</span>
+<span class="fc" id="L292">        categoryFilter.setAdapter(adapter);</span>
+<span class="fc" id="L293">        categoryFilter.setSelection(categoryKeys.indexOf(selectedCategory));</span>
+<span class="fc" id="L294">    }</span>
+
+    private void renderEvents() {
+<span class="fc" id="L297">        eventsContainer.removeAllViews();</span>
+<span class="fc" id="L298">        int matches = 0;</span>
+<span class="fc" id="L299">        int availableSaved = 0;</span>
+<span class="fc" id="L300">        String query = searchInput.getText().toString();</span>
+<span class="fc" id="L301">        List&lt;JSONObject&gt; ordered = new ArrayList&lt;&gt;(events);</span>
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">        if (eventOrder.getSelectedItemPosition() == 1)</span>
+<span class="nc" id="L303">            ordered.sort((a,b) -&gt; EventSchedule.compareStart(a.optString(&quot;startTime&quot;), b.optString(&quot;startTime&quot;)));</span>
+<span class="pc bpc" id="L304" title="1 of 2 branches missed.">        else if (eventOrder.getSelectedItemPosition() == 2)</span>
+<span class="nc" id="L305">            ordered.sort((a,b) -&gt; a.optString(&quot;name&quot;).compareToIgnoreCase(b.optString(&quot;name&quot;)));</span>
+<span class="fc bfc" id="L306" title="All 2 branches covered.">        for (JSONObject event : ordered) {</span>
+<span class="fc" id="L307">            boolean saved = savedEvents.isSaved(event.optLong(&quot;id&quot;, -1));</span>
+<span class="fc bfc" id="L308" title="All 2 branches covered.">            if (saved) availableSaved++;</span>
+<span class="fc bfc" id="L309" title="All 4 branches covered.">            if ((!savedOnly.isChecked() || saved)</span>
+<span class="pc bpc" id="L310" title="3 of 4 branches missed.">                    &amp;&amp; (!hideCancelled.isChecked() || !event.optBoolean(&quot;cancelled&quot;))</span>
+<span class="fc bfc" id="L311" title="All 2 branches covered.">                    &amp;&amp; EventSearch.matches(event.optString(&quot;name&quot;, &quot;&quot;), event.optString(&quot;location&quot;, &quot;&quot;),</span>
+<span class="fc" id="L312">                    event.optString(&quot;category&quot;, &quot;&quot;), query, selectedCategory)) {</span>
+<span class="fc" id="L313">                addEventCard(event);</span>
+<span class="fc" id="L314">                matches++;</span>
+            }
+<span class="fc" id="L316">        }</span>
+<span class="fc bfc" id="L317" title="All 2 branches covered.">        int total = savedOnly.isChecked() ? availableSaved : events.size();</span>
+<span class="fc bfc" id="L318" title="All 4 branches covered.">        String result = savedOnly.isChecked() &amp;&amp; availableSaved == 0</span>
+<span class="fc" id="L319">                ? &quot;No saved events available. Turn off Saved only to find events to save.&quot;</span>
+<span class="fc bfc" id="L320" title="All 2 branches covered.">                : events.isEmpty() ? &quot;No events have been posted yet.&quot;</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">                : matches == 0 ? &quot;No events match. Try another search or clear filters.&quot;</span>
+                : &quot;Showing &quot; + matches + &quot; of &quot; + total
+<span class="fc bfc" id="L323" title="All 2 branches covered.">                + (savedOnly.isChecked() ? &quot; saved events&quot; : &quot; events&quot;);</span>
+<span class="fc bfc" id="L324" title="All 2 branches covered.">        if (loading) result = &quot;Loading campus events…&quot;;</span>
+<span class="pc bpc" id="L325" title="3 of 4 branches missed.">        if (loadFailed) result = events.isEmpty()</span>
+<span class="nc" id="L326">                ? &quot;Unable to load events. Tap Refresh events to retry.&quot;</span>
+<span class="nc" id="L327">                : &quot;Refresh failed. Showing previously loaded events.\n&quot; + result;</span>
+<span class="fc" id="L328">        statusText.setText(result);</span>
+<span class="fc" id="L329">    }</span>
+
+    private void addEventCard(JSONObject event) {
+<span class="fc" id="L332">        String name = event.optString(&quot;name&quot;, &quot;Untitled event&quot;);</span>
+<span class="fc" id="L333">        String category = event.optString(&quot;category&quot;, &quot;Campus event&quot;);</span>
+<span class="fc" id="L334">        String location = event.optString(&quot;location&quot;, &quot;Location to be announced&quot;);</span>
+<span class="fc" id="L335">        int capacity = event.optInt(&quot;capacity&quot;, 0);</span>
+
+<span class="fc" id="L337">        LinearLayout card = new LinearLayout(this);</span>
+<span class="fc" id="L338">        card.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="fc" id="L339">        card.setPadding(dp(18), dp(16), dp(18), dp(16));</span>
+<span class="fc" id="L340">        card.setBackgroundResource(R.drawable.bg_event_card);</span>
+<span class="fc" id="L341">        card.setElevation(dp(3));</span>
+<span class="fc" id="L342">        card.setClickable(true);</span>
+<span class="fc" id="L343">        card.setFocusable(true);</span>
+
+<span class="fc" id="L345">        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(</span>
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+<span class="fc" id="L348">        cardParams.setMargins(0, 0, 0, dp(14));</span>
+<span class="fc" id="L349">        card.setLayoutParams(cardParams);</span>
+<span class="fc" id="L350">        TextView schedule = new TextView(this);</span>
+<span class="pc bpc" id="L351" title="1 of 2 branches missed.">        schedule.setText((event.optBoolean(&quot;cancelled&quot;) ? &quot;CANCELED · &quot; : &quot;&quot;) + EventSchedule.display(event.optString(&quot;startTime&quot;)));</span>
+<span class="fc" id="L352">        schedule.setTextColor(ContextCompat.getColor(this, R.color.isu_cardinal_dark));</span>
+<span class="fc" id="L353">        card.addView(schedule);</span>
+
+<span class="fc" id="L355">        TextView categoryLabel = new TextView(this);</span>
+<span class="fc" id="L356">        categoryLabel.setText(category.toUpperCase());</span>
+<span class="fc" id="L357">        categoryLabel.setTextColor(ContextCompat.getColor(this, R.color.isu_cardinal));</span>
+<span class="fc" id="L358">        categoryLabel.setTextSize(12);</span>
+<span class="fc" id="L359">        categoryLabel.setTypeface(categoryLabel.getTypeface(), android.graphics.Typeface.BOLD);</span>
+<span class="fc" id="L360">        card.addView(categoryLabel);</span>
+
+<span class="fc" id="L362">        TextView title = new TextView(this);</span>
+<span class="fc" id="L363">        title.setText(name);</span>
+<span class="fc" id="L364">        title.setTextColor(ContextCompat.getColor(this, R.color.black));</span>
+<span class="fc" id="L365">        title.setTextSize(21);</span>
+<span class="fc" id="L366">        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);</span>
+<span class="fc" id="L367">        title.setPadding(0, dp(7), 0, 0);</span>
+<span class="fc" id="L368">        card.addView(title);</span>
+
+<span class="fc" id="L370">        TextView locationText = new TextView(this);</span>
+<span class="fc" id="L371">        locationText.setText(&quot;Location: &quot; + location);</span>
+<span class="fc" id="L372">        locationText.setTextColor(ContextCompat.getColor(this, R.color.cyfeed_text));</span>
+<span class="fc" id="L373">        locationText.setTextSize(15);</span>
+<span class="fc" id="L374">        locationText.setPadding(0, dp(9), 0, 0);</span>
+<span class="fc" id="L375">        card.addView(locationText);</span>
+
+<span class="fc" id="L377">        TextView capacityText = new TextView(this);</span>
+<span class="pc bpc" id="L378" title="1 of 2 branches missed.">        capacityText.setText(capacity &gt; 0 ? &quot;Capacity: &quot; + capacity : &quot;Open attendance&quot;);</span>
+<span class="fc" id="L379">        capacityText.setTextColor(ContextCompat.getColor(this, R.color.cyfeed_text));</span>
+<span class="fc" id="L380">        capacityText.setTextSize(14);</span>
+<span class="fc" id="L381">        capacityText.setPadding(0, dp(5), 0, 0);</span>
+<span class="fc" id="L382">        card.addView(capacityText);</span>
+
+<span class="fc" id="L384">        long eventId = event.optLong(&quot;id&quot;, -1);</span>
+<span class="fc" id="L385">        Button saveButton = new Button(this);</span>
+<span class="fc" id="L386">        saveButton.setAllCaps(false);</span>
+<span class="fc bfc" id="L387" title="All 2 branches covered.">        saveButton.setText(savedEvents.isSaved(eventId) ? &quot;Saved · Unsave&quot; : &quot;Save event&quot;);</span>
+<span class="fc bfc" id="L388" title="All 2 branches covered.">        saveButton.setContentDescription((savedEvents.isSaved(eventId) ? &quot;Unsave &quot; : &quot;Save &quot;) + name);</span>
+<span class="fc" id="L389">        saveButton.setTextColor(ContextCompat.getColor(this, R.color.isu_cardinal_dark));</span>
+<span class="fc" id="L390">        saveButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(</span>
+<span class="fc" id="L391">                ContextCompat.getColor(this, R.color.isu_gold)));</span>
+<span class="pc bpc" id="L392" title="1 of 2 branches missed.">        saveButton.setEnabled(eventId &gt; 0);</span>
+<span class="fc" id="L393">        saveButton.setOnClickListener(v -&gt; {</span>
+<span class="fc bfc" id="L394" title="All 2 branches covered.">            boolean save = !savedEvents.isSaved(eventId);</span>
+<span class="fc" id="L395">            savedEvents.setSaved(eventId, save);</span>
+<span class="fc" id="L396">            renderEvents();</span>
+<span class="fc" id="L397">        });</span>
+<span class="fc" id="L398">        card.addView(saveButton);</span>
+
+<span class="fc" id="L400">        TextView action = new TextView(this);</span>
+<span class="fc" id="L401">        action.setText(&quot;View details  ›&quot;);</span>
+<span class="fc" id="L402">        action.setTextColor(ContextCompat.getColor(this, R.color.isu_cardinal));</span>
+<span class="fc" id="L403">        action.setTextSize(14);</span>
+<span class="fc" id="L404">        action.setGravity(Gravity.END);</span>
+<span class="fc" id="L405">        action.setPadding(0, dp(12), 0, 0);</span>
+<span class="fc" id="L406">        card.addView(action);</span>
+
+<span class="fc" id="L408">        card.setOnClickListener(view -&gt; {</span>
+<span class="fc" id="L409">            Intent intent = new Intent(this, EventEditorActivity.class);</span>
+<span class="fc" id="L410">            intent.putExtra(EXTRA_EVENT_ID, event.optLong(&quot;id&quot;, -1));</span>
+<span class="fc" id="L411">            intent.putExtra(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L412">            intent.putExtra(&quot;details&quot;, true);</span>
+<span class="fc" id="L413">            startActivity(intent);</span>
+<span class="fc" id="L414">        });</span>
+<span class="fc" id="L415">        eventsContainer.addView(card);</span>
+<span class="fc" id="L416">    }</span>
+
+    private void openEventDetails(
+            String name, String category, String location, int capacity) {
+<span class="nc" id="L420">        Intent intent = new Intent(this, EventDetailsActivity.class);</span>
+<span class="nc" id="L421">        intent.putExtra(EXTRA_EVENT_NAME, name);</span>
+<span class="nc" id="L422">        intent.putExtra(EXTRA_EVENT_CATEGORY, category);</span>
+<span class="nc" id="L423">        intent.putExtra(EXTRA_EVENT_LOCATION, location);</span>
+<span class="nc" id="L424">        intent.putExtra(EXTRA_EVENT_CAPACITY, capacity);</span>
+<span class="nc" id="L425">        startActivity(intent);</span>
+<span class="nc" id="L426">    }</span>
+
+    private int dp(int value) {
+<span class="fc" id="L429">        return Math.round(value * getResources().getDisplayMetrics().density);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.2</div></body></html>

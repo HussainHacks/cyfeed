@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscussionPost.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cyfeed-backend</a> &gt; <a href="index.source.html" class="el_package">com.cs309.exp1.model</a> &gt; <span class="el_source">DiscussionPost.java</span></div><h1>DiscussionPost.java</h1><pre class="source lang-java linenums">package com.cs309.exp1.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
+import java.util.Date;
+
+/**
+ * DiscussionPost Entity
+ * Represents a forum thread / discussion post created within a specific group.
+ * 
+ * Supports relational links to both the parent DiscussionGroup and the author User.
+ * 
+ * @author Syed Hussain (syedhuss)
+ */
+@Entity
+@Table(name = &quot;discussion_posts&quot;)
+public class DiscussionPost {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String title;
+
+    @Column(nullable = false, columnDefinition = &quot;TEXT&quot;)
+    private String content;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @Column(name = &quot;created_at&quot;, nullable = false)
+    private Date createdAt;
+
+    // Relational mapping: Belongs to one DiscussionGroup
+    @ManyToOne
+    @JoinColumn(name = &quot;group_id&quot;, nullable = false)
+    @JsonIgnoreProperties({&quot;members&quot;, &quot;creator&quot;, &quot;hibernateLazyInitializer&quot;, &quot;handler&quot;})
+    private DiscussionGroup group;
+
+    // Relational mapping: Authored by one User
+    @ManyToOne
+    @JoinColumn(name = &quot;author_id&quot;, nullable = false)
+    @JsonIgnoreProperties({&quot;password&quot;, &quot;events&quot;, &quot;hibernateLazyInitializer&quot;, &quot;handler&quot;})
+    private User author;
+
+<span class="fc" id="L54">    public DiscussionPost() {</span>
+<span class="fc" id="L55">        this.createdAt = new Date();</span>
+<span class="fc" id="L56">    }</span>
+
+<span class="fc" id="L58">    public DiscussionPost(String title, String content, DiscussionGroup group, User author) {</span>
+<span class="fc" id="L59">        this.title = title;</span>
+<span class="fc" id="L60">        this.content = content;</span>
+<span class="fc" id="L61">        this.group = group;</span>
+<span class="fc" id="L62">        this.author = author;</span>
+<span class="fc" id="L63">        this.createdAt = new Date();</span>
+<span class="fc" id="L64">    }</span>
+
+    public Long getId() {
+<span class="fc" id="L67">        return id;</span>
+    }
+
+    public void setId(Long id) {
+<span class="nc" id="L71">        this.id = id;</span>
+<span class="nc" id="L72">    }</span>
+
+    public String getTitle() {
+<span class="fc" id="L75">        return title;</span>
+    }
+
+    public void setTitle(String title) {
+<span class="fc" id="L79">        this.title = title;</span>
+<span class="fc" id="L80">    }</span>
+
+    public String getContent() {
+<span class="fc" id="L83">        return content;</span>
+    }
+
+    public void setContent(String content) {
+<span class="fc" id="L87">        this.content = content;</span>
+<span class="fc" id="L88">    }</span>
+
+    public Date getCreatedAt() {
+<span class="fc" id="L91">        return createdAt;</span>
+    }
+
+    public void setCreatedAt(Date createdAt) {
+<span class="nc" id="L95">        this.createdAt = createdAt;</span>
+<span class="nc" id="L96">    }</span>
+
+    public DiscussionGroup getGroup() {
+<span class="fc" id="L99">        return group;</span>
+    }
+
+    public void setGroup(DiscussionGroup group) {
+<span class="nc" id="L103">        this.group = group;</span>
+<span class="nc" id="L104">    }</span>
+
+    public User getAuthor() {
+<span class="fc" id="L107">        return author;</span>
+    }
+
+    public void setAuthor(User author) {
+<span class="nc" id="L111">        this.author = author;</span>
+<span class="nc" id="L112">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

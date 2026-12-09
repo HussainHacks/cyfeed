@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyFeed WebSocket Group Chat Demo</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: #f4f6f8; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .card { background: #ffffff; width: 100%; max-width: 650px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden; display: flex; flex-direction: column; height: 85vh; }
+        .header { background: #C8102E; color: white; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 1.25rem; font-weight: 600; }
+        .header .badge { background: #F1BE48; color: #111; font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 12px; }
+        .controls { background: #fafafa; border-bottom: 1px solid #eaeaea; padding: 14px 20px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .controls input { padding: 8px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; }
+        .controls button { padding: 8px 16px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.9rem; }
+        .btn-connect { background: #28a745; color: white; }
+        .btn-disconnect { background: #dc3545; color: white; }
+        .btn-connect:hover { background: #218838; }
+        .btn-disconnect:hover { background: #c82333; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #dc3545; }
+        .status-dot.connected { background: #28a745; }
+        .chat-area { flex: 1; padding: 20px; overflow-y: auto; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+        .message-bubble { padding: 10px 14px; border-radius: 8px; max-width: 80%; line-height: 1.4; word-break: break-word; font-size: 0.95rem; }
+        .message-system { background: #eef2f5; color: #555; align-self: center; font-style: italic; font-size: 0.85rem; border: 1px dashed #ccd5db; }
+        .message-incoming { background: #f0f0f0; color: #222; align-self: flex-start; }
+        .message-outgoing { background: #C8102E; color: white; align-self: flex-end; }
+        .message-dm { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; align-self: flex-start; }
+        .input-bar { border-top: 1px solid #eaeaea; padding: 14px 20px; display: flex; gap: 10px; background: #fafafa; }
+        .input-bar input { flex: 1; padding: 10px 14px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.95rem; }
+        .input-bar button { padding: 10px 20px; background: #C8102E; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+        .input-bar button:hover { background: #a60d26; }
+        .tip { font-size: 0.8rem; color: #777; padding: 6px 20px; background: #fafafa; border-top: 1px solid #f0f0f0; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <div>
+                <h1>CyFeed Group Chat</h1>
+                <small style="opacity: 0.9;">WebSocket + MySQL Demo 3</small>
+            </div>
+            <span class="badge" id="statusBadge"><span class="status-dot" id="statusDot"></span>Disconnected</span>
+        </div>
+
+        <div class="controls">
+            <label style="font-size: 0.85rem; font-weight: 600;">Group ID:</label>
+            <input type="number" id="groupIdInput" value="1" min="1" style="width: 70px;">
+            
+            <label style="font-size: 0.85rem; font-weight: 600;">Username:</label>
+            <input type="text" id="usernameInput" value="Syed" placeholder="Your name" style="width: 120px;">
+            
+            <button class="btn-connect" id="connectBtn" onclick="connectWebSocket()">Connect</button>
+            <button class="btn-disconnect" id="disconnectBtn" onclick="disconnectWebSocket()" disabled>Disconnect</button>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="message-bubble message-system">Connect to join a real-time group chat room.</div>
+        </div>
+
+        <div class="tip">
+            Tip: Use <b>@username message</b> to send private direct messages within the room.
+        </div>
+
+        <div class="input-bar">
+            <input type="text" id="messageInput" placeholder="Type a message..." disabled onkeypress="handleKeyPress(event)">
+            <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+
+        function connectWebSocket() {
+            const groupId = document.getElementById('groupIdInput').value.trim();
+            const username = document.getElementById('usernameInput').value.trim();
+
+            if (!groupId || !username) {
+                alert('Please enter both Group ID and Username');
+                return;
+            }
+
+            const host = window.location.host || 'localhost:8080';
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${host}/chat/${groupId}/${encodeURIComponent(username)}`;
+
+            logSystemMessage(`Connecting to ${wsUrl}...`);
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = function() {
+                updateStatus(true);
+                logSystemMessage(`Connected to Group ${groupId} as '${username}'.`);
+            };
+
+            ws.onmessage = function(event) {
+                const text = event.data;
+                const currentUsername = document.getElementById('usernameInput').value.trim();
+
+                if (text.startsWith('[System]:')) {
+                    logSystemMessage(text);
+                } else if (text.startsWith('[DM from') || text.startsWith('[DM to')) {
+                    logDMMessage(text);
+                } else if (text.startsWith(currentUsername + ':')) {
+                    logMessage(text, 'outgoing');
+                } else {
+                    logMessage(text, 'incoming');
+                }
+            };
+
+            ws.onclose = function() {
+                updateStatus(false);
+                logSystemMessage('Connection closed.');
+            };
+
+            ws.onerror = function(err) {
+                logSystemMessage('WebSocket error encountered.');
+                console.error(err);
+            };
+        }
+
+        function disconnectWebSocket() {
+            if (ws) {
+                ws.close();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            if (message && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(message);
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function updateStatus(connected) {
+            const dot = document.getElementById('statusDot');
+            const badge = document.getElementById('statusBadge');
+            const connectBtn = document.getElementById('connectBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+            const messageInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const groupIdInput = document.getElementById('groupIdInput');
+            const usernameInput = document.getElementById('usernameInput');
+
+            if (connected) {
+                dot.className = 'status-dot connected';
+                badge.childNodes[1].nodeValue = 'Connected';
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+                groupIdInput.disabled = true;
+                usernameInput.disabled = true;
+                messageInput.focus();
+            } else {
+                dot.className = 'status-dot';
+                badge.childNodes[1].nodeValue = 'Disconnected';
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                messageInput.disabled = true;
+                sendBtn.disabled = true;
+                groupIdInput.disabled = false;
+                usernameInput.disabled = false;
+            }
+        }
+
+        function logMessage(text, type) {
+            const chatArea = document.getElementById('chatArea');
+            const bubble = document.createElement('div');
+            bubble.className = `message-bubble message-${type}`;
+            bubble.textContent = text;
+            chatArea.appendChild(bubble);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function logSystemMessage(text) {
+            const chatArea = document.getElementById('chatArea');
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble message-system';
+            bubble.textContent = text;
+            chatArea.appendChild(bubble);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function logDMMessage(text) {
+            const chatArea = document.getElementById('chatArea');
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble message-dm';
+            bubble.textContent = text;
+            chatArea.appendChild(bubble);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+    </script>
+</body>
+</html>

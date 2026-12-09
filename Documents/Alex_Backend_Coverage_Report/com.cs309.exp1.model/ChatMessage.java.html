@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChatMessage.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cyfeed-backend</a> &gt; <a href="index.source.html" class="el_package">com.cs309.exp1.model</a> &gt; <span class="el_source">ChatMessage.java</span></div><h1>ChatMessage.java</h1><pre class="source lang-java linenums">package com.cs309.exp1.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
+import java.util.Date;
+
+/**
+ * ChatMessage Entity
+ * Represents a persistent chat message belonging to a specific discussion group room.
+ * Mapped to the 'chat_messages' table in MySQL.
+ */
+@Entity
+@Table(name = &quot;chat_messages&quot;)
+public class ChatMessage {
+
+    // Auto-generated primary key identifier for the message record
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // Numerical identifier linking this message to its discussion group room
+    @Column(nullable = false)
+    private Long groupId;
+
+    // Username of the message author / sender
+    @Column(nullable = false)
+    private String userName;
+
+    // Body content of the chat message (TEXT column type for longer messages)
+    @Column(nullable = false, columnDefinition = &quot;TEXT&quot;)
+    private String content;
+
+    // Timestamp indicating when the message was recorded
+    @Temporal(TemporalType.TIMESTAMP)
+    @Column(name = &quot;sent_at&quot;, nullable = false)
+    private Date sentAt;
+
+    // Default no-argument constructor initializing sentAt timestamp
+<span class="fc" id="L45">    public ChatMessage() {</span>
+<span class="fc" id="L46">        this.sentAt = new Date();</span>
+<span class="fc" id="L47">    }</span>
+
+    // Convenience constructor for creating a message with current timestamp
+<span class="fc" id="L50">    public ChatMessage(Long groupId, String userName, String content) {</span>
+<span class="fc" id="L51">        this.groupId = groupId;</span>
+<span class="fc" id="L52">        this.userName = userName;</span>
+<span class="fc" id="L53">        this.content = content;</span>
+<span class="fc" id="L54">        this.sentAt = new Date();</span>
+<span class="fc" id="L55">    }</span>
+
+    // Full constructor accepting custom timestamp
+<span class="nc" id="L58">    public ChatMessage(Long groupId, String userName, String content, Date sentAt) {</span>
+<span class="nc" id="L59">        this.groupId = groupId;</span>
+<span class="nc" id="L60">        this.userName = userName;</span>
+<span class="nc" id="L61">        this.content = content;</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        this.sentAt = (sentAt != null) ? sentAt : new Date();</span>
+<span class="nc" id="L63">    }</span>
+
+    public Long getId() {
+<span class="nc" id="L66">        return id;</span>
+    }
+
+    public void setId(Long id) {
+<span class="nc" id="L70">        this.id = id;</span>
+<span class="nc" id="L71">    }</span>
+
+    public Long getGroupId() {
+<span class="fc" id="L74">        return groupId;</span>
+    }
+
+    public void setGroupId(Long groupId) {
+<span class="nc" id="L78">        this.groupId = groupId;</span>
+<span class="nc" id="L79">    }</span>
+
+    public String getUserName() {
+<span class="fc" id="L82">        return userName;</span>
+    }
+
+    public void setUserName(String userName) {
+<span class="nc" id="L86">        this.userName = userName;</span>
+<span class="nc" id="L87">    }</span>
+
+    public String getContent() {
+<span class="fc" id="L90">        return content;</span>
+    }
+
+    public void setContent(String content) {
+<span class="nc" id="L94">        this.content = content;</span>
+<span class="nc" id="L95">    }</span>
+
+    public Date getSentAt() {
+<span class="fc" id="L98">        return sentAt;</span>
+    }
+
+    public void setSentAt(Date sentAt) {
+<span class="nc" id="L102">        this.sentAt = sentAt;</span>
+<span class="nc" id="L103">    }</span>
+
+    @Override
+    public String toString() {
+<span class="nc" id="L107">        return &quot;ChatMessage{&quot; +</span>
+                &quot;id=&quot; + id +
+                &quot;, groupId=&quot; + groupId +
+                &quot;, userName='&quot; + userName + '\'' +
+                &quot;, content='&quot; + content + '\'' +
+                &quot;, sentAt=&quot; + sentAt +
+                '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

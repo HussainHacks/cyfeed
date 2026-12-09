@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventNotificationsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample</a> &gt; <span class="el_source">EventNotificationsActivity.java</span></div><h1>EventNotificationsActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.view.Gravity;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.*;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+import org.json.JSONArray;
+import java.net.URI;
+import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Live in-app feed. No system notifications or remote history are claimed. */
+<span class="fc" id="L31">public class EventNotificationsActivity extends AppCompatActivity {</span>
+<span class="fc" id="L32">    private final Handler handler = new Handler(Looper.getMainLooper());</span>
+<span class="fc" id="L33">    private final List&lt;EventNotification&gt; feed = new ArrayList&lt;&gt;();</span>
+    private WebSocketClient socket;
+    private TextView status, count;
+    private LinearLayout cards;
+    private EditText query;
+    private Spinner filter;
+    private boolean active;
+    private int userId, generation, retryAttempt;
+    private Runnable retry;
+
+    @Override protected void onCreate(Bundle state) {
+<span class="fc" id="L44">        super.onCreate(state);</span>
+<span class="fc" id="L45">        userId = getIntent().getIntExtra(&quot;userId&quot;, -1);</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        if (userId &lt;= 0) { finish(); return; }</span>
+<span class="fc" id="L47">        ScrollView scroll = new ScrollView(this);</span>
+<span class="fc" id="L48">        scroll.setFillViewport(true); scroll.setClipToPadding(false);</span>
+<span class="fc" id="L49">        scroll.setBackgroundColor(getColor(R.color.isu_cream));</span>
+<span class="fc" id="L50">        ViewCompat.setOnApplyWindowInsetsListener(scroll, (view, insets) -&gt; {</span>
+<span class="fc" id="L51">            androidx.core.graphics.Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());</span>
+<span class="fc" id="L52">            view.setPadding(bars.left, bars.top, bars.right, bars.bottom); return insets;</span>
+        });
+<span class="fc" id="L54">        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="fc" id="L55">        scroll.addView(page); setContentView(scroll); ViewCompat.requestApplyInsets(scroll);</span>
+<span class="fc" id="L56">        LinearLayout header = new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="fc" id="L57">        header.setPadding(dp(24),dp(12),dp(24),dp(28));</span>
+<span class="fc" id="L58">        GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.TL_BR,</span>
+<span class="fc" id="L59">                new int[]{getColor(R.color.isu_cardinal_dark),getColor(R.color.isu_cardinal)});</span>
+<span class="fc" id="L60">        gradient.setCornerRadii(new float[]{0,0,0,0,dp(28),dp(28),dp(28),dp(28)});</span>
+<span class="fc" id="L61">        header.setBackground(gradient); page.addView(header);</span>
+<span class="fc" id="L62">        Button back = actionButton(header, &quot;‹  Back to events&quot;, this::finish, 2);</span>
+<span class="fc" id="L63">        back.setTextColor(Color.WHITE); back.setGravity(Gravity.START | Gravity.CENTER_VERTICAL); back.setPadding(0,0,0,0);</span>
+<span class="fc" id="L64">        TextView eyebrow = text(header, &quot;CYFEED  /  LIVE ON CAMPUS&quot;, 11);</span>
+<span class="fc" id="L65">        eyebrow.setTextColor(getColor(R.color.isu_gold)); eyebrow.setLetterSpacing(0.12f);</span>
+<span class="fc" id="L66">        eyebrow.setTypeface(null,Typeface.BOLD); eyebrow.setPadding(0,dp(12),0,dp(10));</span>
+<span class="fc" id="L67">        TextView title = text(header, &quot;Stay in the loop.&quot;, 32);</span>
+<span class="fc" id="L68">        title.setTypeface(null,Typeface.BOLD); title.setTextColor(Color.WHITE);</span>
+<span class="fc" id="L69">        ViewCompat.setAccessibilityHeading(title,true);</span>
+<span class="fc" id="L70">        TextView subtitle = text(header, &quot;Campus moments. As they happen.&quot;, 15);</span>
+<span class="fc" id="L71">        subtitle.setTextColor(Color.WHITE); subtitle.setPadding(0,dp(10),0,0);</span>
+
+<span class="fc" id="L73">        LinearLayout content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="fc" id="L74">        content.setPadding(dp(20),dp(22),dp(20),dp(24)); page.addView(content);</span>
+<span class="fc" id="L75">        LinearLayout connection = surface(content,18,16);</span>
+<span class="fc" id="L76">        TextView connectionTitle = text(connection,&quot;LIVE EVENT NOTIFICATIONS&quot;,11);</span>
+<span class="fc" id="L77">        connectionTitle.setTypeface(null,Typeface.BOLD); connectionTitle.setLetterSpacing(0.08f);</span>
+<span class="fc" id="L78">        connectionTitle.setTextColor(getColor(R.color.isu_cardinal));</span>
+<span class="fc" id="L79">        status = text(connection, &quot;Not connected&quot;, 15);</span>
+<span class="fc" id="L80">        status.setPadding(0,dp(10),0,0); status.setTextColor(getColor(R.color.isu_cardinal_dark));</span>
+<span class="fc" id="L81">        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);</span>
+<span class="fc" id="L82">        actionButton(connection, &quot;Reconnect&quot;, () -&gt; { retryAttempt = 0; connect(); }, 1);</span>
+
+<span class="fc" id="L84">        TextView feedTitle = text(content,&quot;Your live updates&quot;,23);</span>
+<span class="fc" id="L85">        feedTitle.setTypeface(null,Typeface.BOLD); feedTitle.setTextColor(getColor(R.color.isu_cardinal_dark));</span>
+<span class="fc" id="L86">        feedTitle.setPadding(0,dp(6),0,dp(14)); ViewCompat.setAccessibilityHeading(feedTitle,true);</span>
+<span class="fc" id="L87">        LinearLayout tools = surface(content,18,16);</span>
+<span class="fc" id="L88">        query = new EditText(this); query.setSingleLine(true); query.setTextSize(15);</span>
+<span class="fc" id="L89">        query.setHint(&quot;Search received messages&quot;); query.setContentDescription(&quot;Search received messages&quot;);</span>
+<span class="fc" id="L90">        query.setTextColor(getColor(R.color.cyfeed_text)); query.setHintTextColor(Color.rgb(114,105,100));</span>
+<span class="fc" id="L91">        query.setMinHeight(dp(52)); query.setPadding(dp(14),0,dp(14),0);</span>
+<span class="fc" id="L92">        query.setBackground(shape(Color.rgb(250,247,240),Color.rgb(231,223,209),12));</span>
+<span class="fc" id="L93">        tools.addView(query,new LinearLayout.LayoutParams(-1,-2));</span>
+<span class="fc" id="L94">        TextView filterTitle = text(tools,&quot;UPDATE TYPE&quot;,11);</span>
+<span class="fc" id="L95">        filterTitle.setTypeface(null,Typeface.BOLD); filterTitle.setTextColor(Color.rgb(114,105,100)); filterTitle.setPadding(0,dp(14),0,0);</span>
+<span class="fc" id="L96">        filter = new Spinner(this);</span>
+<span class="fc" id="L97">        filter.setContentDescription(&quot;Filter notification type&quot;); filter.setMinimumHeight(dp(48));</span>
+<span class="fc" id="L98">        filter.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.isu_cardinal_dark)));</span>
+<span class="fc" id="L99">        filter.setAdapter(new ArrayAdapter&lt;&gt;(this, android.R.layout.simple_spinner_dropdown_item,</span>
+                new String[]{&quot;All updates&quot;, &quot;New events&quot;, &quot;Starting soon&quot;, &quot;Canceled events&quot;}));
+<span class="fc" id="L101">        tools.addView(filter,new LinearLayout.LayoutParams(-1,-2));</span>
+<span class="fc" id="L102">        count = text(content, &quot;&quot;, 13);</span>
+<span class="fc" id="L103">        count.setTextColor(Color.rgb(100,91,84)); count.setPadding(dp(2),0,dp(2),dp(12));</span>
+<span class="fc" id="L104">        cards = new LinearLayout(this); cards.setOrientation(LinearLayout.VERTICAL); content.addView(cards);</span>
+<span class="fc" id="L105">        actionButton(content, &quot;Clear this session’s messages&quot;, () -&gt; new AlertDialog.Builder(this)</span>
+<span class="fc" id="L106">                .setMessage(&quot;Clear this screen's messages? This does not delete anything on the server.&quot;)</span>
+<span class="fc" id="L107">                .setNegativeButton(&quot;Cancel&quot;, null).setPositiveButton(&quot;Clear&quot;, (d, w) -&gt; { feed.clear(); render(); }).show(), 2);</span>
+<span class="fc" id="L108">        TextView sessionNote = text(content,&quot;Updates arrive while this screen is open. This session holds up to 100 messages. &quot;</span>
+                + &quot;Server history and missed updates are not recovered.&quot;,12);
+<span class="fc" id="L110">        sessionNote.setTextColor(Color.rgb(100,91,84)); sessionNote.setPadding(dp(4),dp(10),dp(4),0);</span>
+<span class="pc bpc" id="L111" title="1 of 4 branches missed.">        if (state != null &amp;&amp; state.getInt(&quot;userId&quot;) == userId) {</span>
+            try {
+<span class="fc" id="L113">                JSONArray messages = new JSONArray(state.getString(&quot;feed&quot;, &quot;[]&quot;));</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">                for (int i = 0; i &lt; Math.min(messages.length(), 100); i++) {</span>
+<span class="fc" id="L115">                    try { feed.add(EventNotification.parse(messages.getJSONObject(i).toString())); }</span>
+<span class="pc" id="L116">                    catch (Exception ignored) { /* Skip an invalid restored item. */ }</span>
+                }
+<span class="pc" id="L118">            } catch (Exception ignored) { }</span>
+<span class="fc" id="L119">            query.setText(state.getString(&quot;query&quot;, &quot;&quot;));</span>
+<span class="fc" id="L120">            filter.setSelection(state.getInt(&quot;filter&quot;, 0));</span>
+        }
+<span class="fc" id="L122">        query.addTextChangedListener(new TextWatcher() {</span>
+<span class="fc" id="L123">            public void beforeTextChanged(CharSequence s, int st, int c, int a) { }</span>
+<span class="fc" id="L124">            public void onTextChanged(CharSequence s, int st, int before, int c) { render(); }</span>
+<span class="fc" id="L125">            public void afterTextChanged(Editable e) { }</span>
+        });
+<span class="fc" id="L127">        filter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {</span>
+<span class="fc" id="L128">            public void onItemSelected(AdapterView&lt;?&gt; p, View v, int pos, long id) { render(); }</span>
+<span class="nc" id="L129">            public void onNothingSelected(AdapterView&lt;?&gt; p) { }</span>
+        });
+<span class="fc" id="L131">        render();</span>
+<span class="fc" id="L132">    }</span>
+
+    @Override protected void onStart() {
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        super.onStart(); if (userId &gt; 0) { active = true; retryAttempt = 0; connect(); }</span>
+<span class="fc" id="L136">    }</span>
+    @Override protected void onStop() {
+<span class="fc" id="L138">        active = false; generation++;</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">        if (retry != null) handler.removeCallbacks(retry);</span>
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        if (socket != null) { socket.close(); socket = null; }</span>
+<span class="fc" id="L141">        super.onStop();</span>
+<span class="fc" id="L142">    }</span>
+    @Override protected void onSaveInstanceState(Bundle out) {
+<span class="fc" id="L144">        JSONArray rows = new JSONArray();</span>
+<span class="pc bfc" id="L145" title="All 2 branches covered.">        for (EventNotification item : feed) { try { rows.put(item.toJson()); } catch (Exception ignored) { } }</span>
+<span class="fc" id="L146">        out.putString(&quot;feed&quot;, rows.toString()); out.putInt(&quot;userId&quot;, userId);</span>
+<span class="fc" id="L147">        out.putString(&quot;query&quot;, query.getText().toString()); out.putInt(&quot;filter&quot;, filter.getSelectedItemPosition());</span>
+<span class="fc" id="L148">        super.onSaveInstanceState(out);</span>
+<span class="fc" id="L149">    }</span>
+
+    private void connect() {
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">        if (!active) return;</span>
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        if (retry != null) { handler.removeCallbacks(retry); retry = null; }</span>
+<span class="fc" id="L154">        int attempt = ++generation;</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (socket != null) socket.close();</span>
+<span class="fc" id="L156">        status.setText(&quot;Connecting…&quot;);</span>
+        final URI endpoint;
+<span class="fc" id="L158">        try { endpoint = NotificationEndpoint.forUser(BackendConfig.BASE_URL, userId); }</span>
+<span class="pc" id="L159">        catch (IllegalArgumentException e) { status.setText(&quot;Invalid notification server configuration.&quot;); return; }</span>
+<span class="fc" id="L160">        socket = new WebSocketClient(endpoint) {</span>
+<span class="fc" id="L161">            @Override public void onOpen(ServerHandshake handshake) { deliver(attempt, () -&gt; {</span>
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">                if (retry != null) { handler.removeCallbacks(retry); retry = null; }</span>
+<span class="fc" id="L163">                retryAttempt = 0; status.setText(&quot;Connected · listening for event updates&quot;);</span>
+<span class="fc" id="L164">            }); }</span>
+<span class="fc" id="L165">            @Override public void onMessage(String message) { deliver(attempt, () -&gt; receive(message)); }</span>
+<span class="pc" id="L166">            @Override public void onClose(int code, String reason, boolean remote) { deliver(attempt, () -&gt; reconnectLater(attempt)); }</span>
+<span class="nc" id="L167">            @Override public void onError(Exception error) { deliver(attempt, () -&gt; reconnectLater(attempt)); }</span>
+        };
+<span class="fc" id="L169">        socket.setConnectionLostTimeout(30);</span>
+<span class="pc" id="L170">        try { socket.connect(); } catch (RuntimeException e) { reconnectLater(attempt); }</span>
+<span class="fc" id="L171">    }</span>
+    private void deliver(int attempt, Runnable work) {
+<span class="fc bfc" id="L173" title="All 4 branches covered.">        handler.post(() -&gt; { if (active &amp;&amp; generation == attempt) work.run(); });</span>
+<span class="fc" id="L174">    }</span>
+    private void reconnectLater(int attempt) {
+<span class="nc bnc" id="L176" title="All 6 branches missed.">        if (!active || generation != attempt || retry != null) return;</span>
+<span class="nc" id="L177">        long delay = Math.min(30000L, 1000L &lt;&lt; Math.min(retryAttempt++, 5));</span>
+<span class="nc" id="L178">        status.setText(&quot;Disconnected · retrying in &quot; + delay / 1000 + &quot;s. Updates while disconnected may be missed.&quot;);</span>
+<span class="nc bnc" id="L179" title="All 4 branches missed.">        retry = () -&gt; { retry = null; if (active &amp;&amp; generation == attempt) connect(); };</span>
+<span class="nc" id="L180">        handler.postDelayed(retry, delay);</span>
+<span class="nc" id="L181">    }</span>
+    private void receive(String message) {
+        try {
+<span class="pc bpc" id="L184" title="1 of 2 branches missed.">            if (message.length() &gt; 8192) throw new IllegalArgumentException(&quot;Oversize notification&quot;);</span>
+<span class="fc" id="L185">            EventNotification item = EventNotification.parse(message);</span>
+<span class="pc bpc" id="L186" title="3 of 4 branches missed.">            for (EventNotification existing : feed) if (existing.key().equals(item.key())) return;</span>
+<span class="fc" id="L187">            feed.add(0, item);</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">            if (feed.size() &gt; 100) feed.remove(feed.size() - 1);</span>
+<span class="fc" id="L189">            render();</span>
+<span class="nc" id="L190">        } catch (Exception e) {</span>
+<span class="nc" id="L191">            status.setText(&quot;Connected · received an unsupported notification; waiting for valid event updates.&quot;);</span>
+<span class="fc" id="L192">        }</span>
+<span class="fc" id="L193">    }</span>
+    private void render() {
+<span class="fc" id="L195">        cards.removeAllViews(); int shown = 0;</span>
+<span class="fc" id="L196">        String search = query.getText().toString().trim().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L197">        String[] types = {&quot;&quot;, &quot;NEW_EVENT&quot;, &quot;EVENT_STARTING&quot;, &quot;EVENT_CANCELLED&quot;};</span>
+<span class="fc" id="L198">        String type = types[Math.max(0, filter.getSelectedItemPosition())];</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        for (EventNotification item : feed) {</span>
+<span class="pc bpc" id="L200" title="1 of 4 branches missed.">            if (!type.isEmpty() &amp;&amp; !type.equals(item.type)) continue;</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">            if (!(item.name + &quot; &quot; + item.message).toLowerCase(Locale.ROOT).contains(search)) continue;</span>
+<span class="fc" id="L202">            shown++;</span>
+<span class="fc" id="L203">            LinearLayout card = surface(cards,20,18);</span>
+<span class="fc" id="L204">            boolean cancelled = &quot;EVENT_CANCELLED&quot;.equals(item.type);</span>
+<span class="fc" id="L205">            TextView badge = text(card,item.title().toUpperCase(Locale.ROOT),11);</span>
+<span class="fc" id="L206">            badge.setTypeface(null,Typeface.BOLD); badge.setLetterSpacing(0.07f);</span>
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">            badge.setTextColor(cancelled ? Color.WHITE : getColor(R.color.isu_cardinal_dark));</span>
+<span class="fc" id="L208">            badge.setPadding(dp(10),dp(7),dp(10),dp(7));</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">            badge.setBackground(shape(cancelled ? getColor(R.color.isu_cardinal_dark)</span>
+<span class="fc" id="L210">                    : getColor(R.color.isu_gold),Color.TRANSPARENT,20));</span>
+<span class="fc" id="L211">            badge.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));</span>
+<span class="fc" id="L212">            TextView heading = text(card,item.name,21); heading.setTypeface(null,Typeface.BOLD);</span>
+<span class="fc" id="L213">            heading.setPadding(0,dp(14),0,dp(8)); ViewCompat.setAccessibilityHeading(heading,true);</span>
+<span class="fc" id="L214">            TextView message = text(card,item.message,15); message.setTextColor(Color.rgb(82,74,69));</span>
+<span class="fc" id="L215">            TextView timestamp = text(card,&quot;Received &quot; + DateFormat.getDateTimeInstance().format(new java.util.Date(item.receivedAt)),12);</span>
+<span class="fc" id="L216">            timestamp.setTextColor(Color.rgb(114,105,100)); timestamp.setPadding(0,dp(12),0,dp(4));</span>
+<span class="fc" id="L217">            actionButton(card, &quot;View event  →&quot;, () -&gt; {</span>
+<span class="nc" id="L218">                Intent event = new Intent(this, EventEditorActivity.class);</span>
+<span class="nc" id="L219">                event.putExtra(HomeActivity.EXTRA_EVENT_ID, item.eventId); event.putExtra(&quot;details&quot;, true);</span>
+<span class="nc" id="L220">                event.putExtra(&quot;userId&quot;, userId);</span>
+<span class="nc" id="L221">                startActivity(event);</span>
+<span class="nc" id="L222">            }, 0);</span>
+<span class="fc" id="L223">        }</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">        if (shown == 0) {</span>
+<span class="fc" id="L225">            LinearLayout empty = surface(cards,20,24);</span>
+<span class="fc" id="L226">            TextView symbol = text(empty,&quot;○&quot;,40); symbol.setGravity(Gravity.CENTER);</span>
+<span class="fc" id="L227">            symbol.setTextColor(getColor(R.color.isu_cardinal)); symbol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">            TextView title = text(empty,feed.isEmpty() ? &quot;Your updates start here&quot; : &quot;No matching updates&quot;,20);</span>
+<span class="fc" id="L229">            title.setGravity(Gravity.CENTER); title.setTypeface(null,Typeface.BOLD); title.setPadding(0,dp(8),0,dp(10));</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">            TextView help = text(empty,feed.isEmpty()</span>
+<span class="fc" id="L231">                    ? &quot;New events, start reminders, and cancellations will appear here when received.&quot;</span>
+<span class="fc" id="L232">                    : &quot;Try another search or choose All updates.&quot;,14);</span>
+<span class="fc" id="L233">            help.setGravity(Gravity.CENTER); help.setTextColor(Color.rgb(100,91,84));</span>
+        }
+<span class="fc" id="L235">        count.setText(&quot;Showing &quot; + shown + &quot; of &quot; + feed.size() + &quot; session messages&quot;</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">                + (shown == 0 ? &quot;\nNo matching updates yet.&quot; : &quot;&quot;));</span>
+<span class="fc" id="L237">    }</span>
+    private TextView text(LinearLayout parent, String value, int size) {
+<span class="fc" id="L239">        TextView view = new TextView(this); view.setText(value); view.setTextSize(size); view.setTextColor(getColor(R.color.cyfeed_text)); parent.addView(view); return view;</span>
+    }
+    private GradientDrawable shape(int fill, int stroke, int radius) {
+<span class="fc" id="L242">        GradientDrawable shape = new GradientDrawable(); shape.setColor(fill); shape.setCornerRadius(dp(radius));</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">        if (stroke != Color.TRANSPARENT) shape.setStroke(dp(1),stroke);</span>
+<span class="fc" id="L244">        return shape;</span>
+    }
+    private LinearLayout surface(LinearLayout parent, int radius, int padding) {
+<span class="fc" id="L247">        LinearLayout view = new LinearLayout(this); view.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="fc" id="L248">        view.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));</span>
+<span class="fc" id="L249">        view.setBackground(shape(Color.WHITE,Color.rgb(236,226,208),radius)); view.setElevation(dp(2));</span>
+<span class="fc" id="L250">        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1,-2);</span>
+<span class="fc" id="L251">        params.setMargins(dp(1),dp(1),dp(1),dp(14)); parent.addView(view,params); return view;</span>
+    }
+    private Button actionButton(LinearLayout parent, String value, Runnable action, int style) {
+<span class="fc" id="L254">        Button button = new Button(this); button.setText(value); button.setAllCaps(false); button.setTextSize(14);</span>
+<span class="fc" id="L255">        button.setTypeface(null,Typeface.BOLD); button.setMinHeight(dp(48)); button.setMinimumHeight(dp(48));</span>
+<span class="fc" id="L256">        button.setPadding(dp(14),0,dp(14),0);</span>
+<span class="fc bfc" id="L257" title="All 4 branches covered.">        int fill = style == 0 ? getColor(R.color.isu_cardinal) : style == 1 ? getColor(R.color.isu_gold) : Color.TRANSPARENT;</span>
+<span class="fc" id="L258">        button.setBackgroundTintList(null);</span>
+<span class="fc" id="L259">        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x227A0C1E),shape(fill,Color.TRANSPARENT,12),shape(Color.WHITE,Color.TRANSPARENT,12)));</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">        button.setTextColor(style == 0 ? Color.WHITE : getColor(R.color.isu_cardinal_dark));</span>
+<span class="fc" id="L261">        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1,-2); params.setMargins(0,dp(8),0,0);</span>
+<span class="fc" id="L262">        parent.addView(button,params); button.setOnClickListener(v -&gt; action.run()); return button;</span>
+    }
+<span class="fc" id="L264">    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.2</div></body></html>

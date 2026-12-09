@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventEmailWorker.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">cyfeed-backend</a> &gt; <a href="index.source.html" class="el_package">com.cs309.exp1.email</a> &gt; <span class="el_source">EventEmailWorker.java</span></div><h1>EventEmailWorker.java</h1><pre class="source lang-java linenums">package com.cs309.exp1.email;
+
+import com.cs309.exp1.repository.RSVPRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.slf4j.LoggerFactory;
+
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name=&quot;cyfeed.email.worker-enabled&quot;,havingValue=&quot;true&quot;,matchIfMissing=true)
+@Component
+public class EventEmailWorker {
+    private final RSVPRepository registrations;
+    private final EventEmailService emails;
+    private final boolean enabled;
+    public EventEmailWorker(RSVPRepository registrations, EventEmailService emails,
+<span class="fc" id="L16">            @Value(&quot;${cyfeed.email.enabled:false}&quot;) boolean enabled) {</span>
+<span class="fc" id="L17">        this.registrations=registrations;this.emails=emails;this.enabled=enabled;</span>
+<span class="fc" id="L18">    }</span>
+    @Scheduled(fixedDelayString=&quot;${cyfeed.email.poll-ms:60000}&quot;)
+    public void deliverPendingEmails() {
+<span class="pc bpc" id="L21" title="1 of 2 branches missed.">        if(!enabled) return;</span>
+        // Read one bounded page at a time; never load every RSVP into memory.
+<span class="nc" id="L23">        int page=0;</span>
+        org.springframework.data.domain.Page&lt;com.cs309.exp1.model.RSVP&gt; rows;
+        do {
+<span class="nc" id="L26">            rows=registrations.findAll(org.springframework.data.domain.PageRequest.of(page++,100,</span>
+<span class="nc" id="L27">                    org.springframework.data.domain.Sort.by(&quot;id&quot;)));</span>
+<span class="nc bnc" id="L28" title="All 2 branches missed.">            for(var r:rows) {</span>
+<span class="nc" id="L29">                try {emails.deliver(r.getId());}</span>
+<span class="nc" id="L30">                catch(Exception e){LoggerFactory.getLogger(getClass()).warn(&quot;Email worker could not process registration {}&quot;,r.getId());}</span>
+<span class="nc" id="L31">            }</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">        } while(rows.hasNext());</span>
+<span class="nc" id="L33">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

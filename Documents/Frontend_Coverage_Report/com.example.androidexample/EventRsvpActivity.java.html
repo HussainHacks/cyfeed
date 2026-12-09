@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventRsvpActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample</a> &gt; <span class="el_source">EventRsvpActivity.java</span></div><h1>EventRsvpActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample;
+
+import android.os.Bundle;
+import android.widget.*;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import com.android.volley.Request;
+import com.android.volley.DefaultRetryPolicy;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
+import com.android.volley.toolbox.JsonArrayRequest;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Attendance summary and per-account RSVP actions against existing team APIs. */
+<span class="nc" id="L21">public class EventRsvpActivity extends AppCompatActivity {</span>
+    protected long eventId;
+    protected int userId;
+    protected LinearLayout page;
+    protected TextView status;
+    private Button join, leave, refresh, attendees;
+    private boolean mayViewAttendees;
+    private EventAttendance attendance;
+    private boolean pending, ready;
+<span class="nc" id="L30">    private final Object readTag = new Object();</span>
+
+    @Override protected void onCreate(Bundle state) {
+<span class="nc" id="L33">        super.onCreate(state);</span>
+<span class="nc" id="L34">        eventId = getIntent().getLongExtra(HomeActivity.EXTRA_EVENT_ID, -1);</span>
+<span class="nc" id="L35">        userId = getIntent().getIntExtra(&quot;userId&quot;, -1);</span>
+<span class="nc bnc" id="L36" title="All 4 branches missed.">        if (eventId &lt;= 0 || userId &lt;= 0) { finish(); return; }</span>
+<span class="nc" id="L37">        ScrollView scroll = new ScrollView(this);</span>
+<span class="nc" id="L38">        page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="nc" id="L39">        int p = Math.round(22 * getResources().getDisplayMetrics().density); page.setPadding(p,p,p,p);</span>
+<span class="nc" id="L40">        page.setBackgroundColor(getColor(R.color.isu_cream)); scroll.addView(page); setContentView(scroll);</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        addButton(&quot;Back to event&quot;, () -&gt; { if (!pending) finish(); });</span>
+<span class="nc" id="L42">        label(&quot;Event RSVP&quot;, 26);</span>
+<span class="nc" id="L43">        status = label(&quot;Loading attendance…&quot;, 17); status.setAccessibilityLiveRegion(1);</span>
+<span class="nc" id="L44">        join = addButton(&quot;RSVP: I'm going&quot;, () -&gt; change(Request.Method.POST));</span>
+<span class="nc" id="L45">        leave = addButton(&quot;Cancel my RSVP&quot;, () -&gt; new AlertDialog.Builder(this)</span>
+<span class="nc" id="L46">                .setMessage(&quot;Cancel your RSVP? This does not cancel the event.&quot;)</span>
+<span class="nc" id="L47">                .setNegativeButton(&quot;Keep RSVP&quot;, null).setPositiveButton(&quot;Cancel RSVP&quot;, (d,w) -&gt; change(Request.Method.DELETE)).show());</span>
+<span class="nc" id="L48">        refresh = addButton(&quot;Refresh attendance&quot;, this::load);</span>
+<span class="nc" id="L49">        attendees = addButton(&quot;View attendees&quot;, this::loadAttendees);</span>
+<span class="nc" id="L50">        attendees.setVisibility(View.GONE);</span>
+<span class="nc" id="L51">        controls();</span>
+<span class="nc" id="L52">    }</span>
+<span class="nc bnc" id="L53" title="All 4 branches missed.">    @Override protected void onStart() { super.onStart(); if (userId &gt; 0 &amp;&amp; eventId &gt; 0) load(); }</span>
+    @Override protected void onStop() {
+<span class="nc" id="L55">        VolleySingleton.getInstance(getApplicationContext()).getRequestQueue().cancelAll(readTag); super.onStop();</span>
+<span class="nc" id="L56">    }</span>
+    private void controls() {
+<span class="nc bnc" id="L58" title="All 8 branches missed.">        join.setEnabled(ready &amp;&amp; !pending &amp;&amp; attendance != null &amp;&amp; attendance.canJoin());</span>
+<span class="nc bnc" id="L59" title="All 8 branches missed.">        leave.setEnabled(ready &amp;&amp; !pending &amp;&amp; attendance != null &amp;&amp; attendance.going);</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        refresh.setEnabled(!pending);</span>
+<span class="nc" id="L61">    }</span>
+    protected void summaryLoaded(boolean canViewAttendees) {
+<span class="nc" id="L63">        mayViewAttendees = canViewAttendees;</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        attendees.setVisibility(canViewAttendees ? View.VISIBLE : View.GONE);</span>
+<span class="nc bnc" id="L65" title="All 4 branches missed.">        attendees.setEnabled(canViewAttendees &amp;&amp; !pending);</span>
+<span class="nc" id="L66">    }</span>
+<span class="nc" id="L67">    private String base() { return Const.URL_EVENTS + &quot;/&quot; + eventId + &quot;/rsvp&quot;; }</span>
+    private void load() {
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        if (pending) return;</span>
+<span class="nc" id="L70">        ready = false; controls(); status.setText(&quot;Loading attendance…&quot;);</span>
+<span class="nc" id="L71">        VolleySingleton.getInstance(getApplicationContext()).getRequestQueue().cancelAll(readTag);</span>
+<span class="nc" id="L72">        summaryLoaded(false);</span>
+<span class="nc" id="L73">        JsonObjectRequest request = new JsonObjectRequest(Request.Method.GET, base() + &quot;/RSVPList?userId=&quot; + userId, null,</span>
+                data -&gt; {
+<span class="nc bnc" id="L75" title="All 2 branches missed.">                    if (isDestroyed()) return;</span>
+                    try {
+<span class="nc" id="L77">                        attendance = new EventAttendance(data.getLong(&quot;count&quot;), data.getInt(&quot;capacity&quot;),</span>
+<span class="nc" id="L78">                                data.getBoolean(&quot;going&quot;), data.getBoolean(&quot;cancelled&quot;));</span>
+<span class="nc" id="L79">                        ready = true; status.setText(attendance.summary());</span>
+<span class="nc" id="L80">                        summaryLoaded(data.optBoolean(&quot;canViewAttendees&quot;));</span>
+<span class="nc" id="L81">                    } catch (Exception e) { status.setText(&quot;Invalid attendance response. Tap Refresh to retry.&quot;); }</span>
+<span class="nc" id="L82">                    controls();</span>
+<span class="nc" id="L83">                }, error -&gt; {</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">                    if (isDestroyed()) return;</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">                    status.setText(&quot;Attendance unavailable&quot; + (error.networkResponse == null ? &quot;. Check your connection.&quot;</span>
+<span class="nc" id="L86">                            : &quot; (HTTP &quot; + error.networkResponse.statusCode + &quot;).&quot;) + &quot; Tap Refresh to retry.&quot;); controls();</span>
+<span class="nc" id="L87">                });</span>
+<span class="nc" id="L88">        request.setTag(readTag); request.setShouldCache(false);</span>
+<span class="nc" id="L89">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L90">    }</span>
+    private void change(int method) {
+<span class="nc bnc" id="L92" title="All 6 branches missed.">        if (pending || !ready || attendance == null) return;</span>
+<span class="nc bnc" id="L93" title="All 4 branches missed.">        if (method == Request.Method.POST &amp;&amp; !attendance.canJoin()) return;</span>
+<span class="nc bnc" id="L94" title="All 4 branches missed.">        if (method == Request.Method.DELETE &amp;&amp; !attendance.going) return;</span>
+<span class="nc" id="L95">        pending = true; controls(); summaryLoaded(false); status.setText(&quot;Updating your RSVP…&quot;);</span>
+<span class="nc" id="L96">        StringRequest request = new StringRequest(method, base() + &quot;/&quot; + userId,</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">                body -&gt; { if (!isDestroyed()) { pending = false; load(); } }, error -&gt; {</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                    if (isDestroyed()) return;</span>
+<span class="nc" id="L99">                    pending = false; ready = false; controls();</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">                    int code = error.networkResponse == null ? 0 : error.networkResponse.statusCode;</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">                    status.setText(code == 0 ? &quot;No response. Your RSVP may have changed; refresh before retrying.&quot;</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">                            : code == 409 ? &quot;The event is full or canceled. Refresh to check attendance.&quot;</span>
+<span class="nc" id="L103">                            : &quot;RSVP request failed (HTTP &quot; + code + &quot;). Refresh before retrying.&quot;);</span>
+<span class="nc" id="L104">                });</span>
+<span class="nc" id="L105">        request.setShouldCache(false); request.setRetryPolicy(new DefaultRetryPolicy(15000,0,1));</span>
+<span class="nc" id="L106">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L107">    }</span>
+    protected Button addButton(String text, Runnable action) {
+<span class="nc" id="L109">        Button button = new Button(this); button.setText(text); page.addView(button); button.setOnClickListener(v -&gt; action.run()); return button;</span>
+    }
+    protected TextView label(String text, int size) {
+<span class="nc" id="L112">        TextView label = new TextView(this); label.setText(text); label.setTextSize(size); page.addView(label); return label;</span>
+    }
+    private void loadAttendees() {
+<span class="nc bnc" id="L115" title="All 6 branches missed.">        if (!ready || pending || !mayViewAttendees) return;</span>
+<span class="nc" id="L116">        attendees.setEnabled(false);</span>
+<span class="nc" id="L117">        JsonArrayRequest request = new JsonArrayRequest(Request.Method.GET, base() + &quot;?requesterId=&quot; + userId, null,</span>
+                rows -&gt; {
+<span class="nc bnc" id="L119" title="All 2 branches missed.">                    if (isDestroyed()) return;</span>
+<span class="nc" id="L120">                    attendees.setEnabled(mayViewAttendees);</span>
+<span class="nc" id="L121">                    List&lt;JSONObject&gt; people = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                    try { for (int i = 0; i &lt; rows.length(); i++) people.add(rows.getJSONObject(i)); }</span>
+<span class="nc" id="L123">                    catch (Exception e) { status.setText(&quot;Invalid attendee response. Refresh to retry.&quot;); return; }</span>
+<span class="nc" id="L124">                    people.sort((a,b) -&gt; a.optString(&quot;name&quot;).compareToIgnoreCase(b.optString(&quot;name&quot;)));</span>
+<span class="nc" id="L125">                    showAttendees(people);</span>
+<span class="nc" id="L126">                }, error -&gt; {</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">                    if (isDestroyed()) return;</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">                    int code = error.networkResponse == null ? 0 : error.networkResponse.statusCode;</span>
+<span class="nc bnc" id="L129" title="All 4 branches missed.">                    if (code == 403 || code == 401) summaryLoaded(false); else attendees.setEnabled(mayViewAttendees);</span>
+<span class="nc bnc" id="L130" title="All 4 branches missed.">                    status.setText(code == 403 || code == 401 ? &quot;The server denied access to attendees.&quot;</span>
+<span class="nc" id="L131">                            : &quot;Attendees could not be loaded. Refresh and try again.&quot;);</span>
+<span class="nc" id="L132">                });</span>
+<span class="nc" id="L133">        request.setTag(readTag); request.setShouldCache(false);</span>
+<span class="nc" id="L134">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L135">    }</span>
+    private void showAttendees(List&lt;JSONObject&gt; people) {
+<span class="nc" id="L137">        LinearLayout container = new LinearLayout(this); container.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="nc" id="L138">        int pad = Math.round(16 * getResources().getDisplayMetrics().density); container.setPadding(pad,pad,pad,pad);</span>
+<span class="nc" id="L139">        EditText search = new EditText(this); search.setHint(&quot;Search attendee names&quot;); search.setSingleLine(true); container.addView(search);</span>
+<span class="nc" id="L140">        TextView results = new TextView(this); container.addView(results);</span>
+<span class="nc" id="L141">        ScrollView scroll = new ScrollView(this); scroll.addView(container);</span>
+<span class="nc" id="L142">        Runnable render = () -&gt; {</span>
+<span class="nc" id="L143">            String query = search.getText().toString().trim().toLowerCase(Locale.ROOT);</span>
+<span class="nc" id="L144">            StringBuilder text = new StringBuilder(); int shown = 0;</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">            for (JSONObject person : people) {</span>
+<span class="nc" id="L146">                String name = person.optString(&quot;name&quot;, &quot;Unnamed attendee&quot;);</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">                if (!name.toLowerCase(Locale.ROOT).contains(query)) continue;</span>
+<span class="nc" id="L148">                shown++; text.append(name).append(&quot;\nRSVP: &quot;).append(person.optString(&quot;rsvpAt&quot;, &quot;Not provided&quot;)).append(&quot;\n\n&quot;);</span>
+<span class="nc" id="L149">            }</span>
+<span class="nc" id="L150">            results.setText(&quot;Showing &quot; + shown + &quot; of &quot; + people.size() + &quot; attendees\n\n&quot; + text);</span>
+<span class="nc" id="L151">        };</span>
+<span class="nc" id="L152">        search.addTextChangedListener(new TextWatcher() {</span>
+<span class="nc" id="L153">            public void beforeTextChanged(CharSequence s,int st,int c,int a) { }</span>
+<span class="nc" id="L154">            public void onTextChanged(CharSequence s,int st,int before,int count) { render.run(); }</span>
+<span class="nc" id="L155">            public void afterTextChanged(Editable e) { }</span>
+        });
+<span class="nc" id="L157">        render.run();</span>
+<span class="nc" id="L158">        new AlertDialog.Builder(this).setTitle(&quot;Event attendees&quot;).setView(scroll).setPositiveButton(&quot;Close&quot;,null).show();</span>
+<span class="nc" id="L159">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.2</div></body></html>

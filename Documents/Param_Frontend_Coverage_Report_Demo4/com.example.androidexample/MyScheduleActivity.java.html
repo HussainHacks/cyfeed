@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MyScheduleActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.example.androidexample</a> &gt; <span class="el_source">MyScheduleActivity.java</span></div><h1>MyScheduleActivity.java</h1><pre class="source lang-java linenums">package com.example.androidexample;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.graphics.Typeface;
+import android.view.View;
+import android.widget.*;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
+import com.google.android.material.card.MaterialCardView;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import org.json.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+
+/** Registered-event calendar with agenda, incomplete-time labels and conflict badges. */
+<span class="fc" id="L19">public class MyScheduleActivity extends AppCompatActivity {</span>
+<span class="fc" id="L20">    private final List&lt;PersonalSchedule.Entry&gt; events=new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L21">    private final Object reads=new Object();</span>
+    private LinearLayout agenda;
+    private TextView status;
+    private Spinner filter;
+    private Button refresh;
+    private int userId;
+    private String day;
+    private boolean loading;
+    private boolean stale;
+    private boolean hasLoaded;
+    @Override protected void onCreate(Bundle saved) {
+<span class="fc" id="L32">        super.onCreate(saved);</span>
+<span class="fc" id="L33">        userId=getIntent().getIntExtra(&quot;userId&quot;,-1);</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">        if(userId&lt;=0){finish();return;}</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        day=saved==null ? campusToday() : saved.getString(&quot;day&quot;);</span>
+<span class="fc" id="L36">        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(getColor(R.color.isu_cream));</span>
+<span class="fc" id="L37">        LinearLayout page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(20),dp(20),dp(20),dp(24));scroll.addView(page);setContentView(scroll);</span>
+<span class="fc" id="L38">        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll,(v,insets)-&gt; {</span>
+<span class="fc" id="L39">            var bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());</span>
+<span class="fc" id="L40">            scroll.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;</span>
+        });
+<span class="fc" id="L42">        androidx.core.view.ViewCompat.requestApplyInsets(scroll);</span>
+<span class="pc" id="L43">        action(page,&quot;Back to events&quot;,()-&gt;finish());</span>
+<span class="fc" id="L44">        TextView title=text(page,&quot;My Schedule&quot;,30);title.setTypeface(null,Typeface.BOLD);title.setTextColor(getColor(R.color.isu_cardinal));</span>
+<span class="fc" id="L45">        text(page,&quot;Your registrations, one plan. All times are campus time (America/Chicago).&quot;,15);</span>
+<span class="fc" id="L46">        CalendarView calendar=new CalendarView(this);calendar.setContentDescription(&quot;Select a day in your event calendar&quot;);page.addView(calendar);</span>
+<span class="pc bfc" id="L47" title="All 2 branches covered.">        if(day!=null)try {calendar.setDate(new SimpleDateFormat(&quot;yyyy-MM-dd&quot;,Locale.ROOT).parse(day).getTime(),false,true);}catch(Exception ignored){}</span>
+<span class="pc" id="L48">        calendar.setOnDateChangeListener((v,year,month,date)-&gt;{day=String.format(Locale.ROOT,&quot;%04d-%02d-%02d&quot;,year,month+1,date);render();});</span>
+<span class="fc" id="L49">        action(page,&quot;Show all registrations&quot;,()-&gt;{day=null;filter.setSelection(0);render();});</span>
+<span class="fc" id="L50">        filter=new Spinner(this);filter.setContentDescription(&quot;Filter registered events&quot;);</span>
+<span class="fc" id="L51">        filter.setAdapter(new ArrayAdapter&lt;&gt;(this,android.R.layout.simple_spinner_dropdown_item,</span>
+                new String[]{&quot;All registrations&quot;,&quot;Upcoming / ongoing&quot;,&quot;Past events&quot;,&quot;Cancelled events&quot;,&quot;Incomplete times&quot;}));
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        page.addView(filter);if(saved!=null)filter.setSelection(saved.getInt(&quot;filter&quot;,0));</span>
+<span class="fc" id="L54">        filter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){</span>
+<span class="fc" id="L55">            public void onItemSelected(AdapterView&lt;?&gt; p,View v,int position,long id){render();}</span>
+<span class="nc" id="L56">            public void onNothingSelected(AdapterView&lt;?&gt; p){}</span>
+        });
+<span class="fc" id="L58">        refresh=action(page,&quot;Refresh my schedule&quot;,this::load);</span>
+<span class="fc" id="L59">        status=text(page,&quot;Loading your registrations…&quot;,16);status.setAccessibilityLiveRegion(1);</span>
+<span class="fc" id="L60">        agenda=new LinearLayout(this);agenda.setOrientation(LinearLayout.VERTICAL);page.addView(agenda);</span>
+<span class="fc" id="L61">    }</span>
+<span class="fc" id="L62">    @Override protected void onResume(){super.onResume();load();}</span>
+<span class="fc" id="L63">    @Override protected void onStop(){VolleySingleton.getInstance(getApplicationContext()).getRequestQueue().cancelAll(reads);loading=false;super.onStop();}</span>
+<span class="fc" id="L64">    @Override protected void onSaveInstanceState(Bundle out){out.putString(&quot;day&quot;,day);out.putInt(&quot;filter&quot;,filter.getSelectedItemPosition());super.onSaveInstanceState(out);}</span>
+    private void load() {
+<span class="pc bpc" id="L66" title="2 of 4 branches missed.">        if(loading||status==null)return;</span>
+<span class="fc" id="L67">        loading=true;refresh.setEnabled(false);status.setText(&quot;Loading your registrations…&quot;);</span>
+<span class="fc" id="L68">        JsonObjectRequest request=new JsonObjectRequest(Request.Method.GET,</span>
+                BackendConfig.BASE_URL+&quot;/users/&quot;+userId+&quot;/schedule&quot;,null,data-&gt;{
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">            if(isDestroyed())return;</span>
+            try {
+<span class="fc" id="L72">                JSONArray rows=data.getJSONArray(&quot;events&quot;);List&lt;PersonalSchedule.Entry&gt; loaded=new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">                for(int i=0;i&lt;rows.length();i++){</span>
+<span class="fc" id="L74">                    JSONObject e=rows.getJSONObject(i);</span>
+<span class="fc" id="L75">                    loaded.add(new PersonalSchedule.Entry(e.getLong(&quot;id&quot;),e.optString(&quot;name&quot;,&quot;Campus event&quot;),</span>
+<span class="fc" id="L76">                        e.optString(&quot;location&quot;,&quot;Location not set&quot;),e.optString(&quot;category&quot;,&quot;&quot;),</span>
+<span class="fc bfc" id="L77" title="All 4 branches covered.">                        e.isNull(&quot;startTime&quot;)?&quot;&quot;:e.optString(&quot;startTime&quot;),e.isNull(&quot;endTime&quot;)?&quot;&quot;:e.optString(&quot;endTime&quot;),e.optBoolean(&quot;cancelled&quot;)));</span>
+                }
+<span class="fc" id="L79">                events.clear();events.addAll(PersonalSchedule.sorted(loaded));hasLoaded=true;stale=false;loading=false;refresh.setEnabled(true);render();</span>
+<span class="pc" id="L80">            }catch(Exception error){failed(&quot;Could not read your schedule. Tap Refresh to retry.&quot;);}</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        },error-&gt;failed(events.isEmpty()?&quot;Your schedule could not be loaded. Check your connection and retry.&quot;:</span>
+<span class="nc" id="L82">                &quot;Refresh failed. Previously loaded registrations are shown; try again before making plans.&quot;));</span>
+<span class="fc" id="L83">        request.setTag(reads);request.setShouldCache(false);VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="fc" id="L84">    }</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">    private void failed(String message){if(isDestroyed())return;loading=false;stale=true;refresh.setEnabled(true);status.setText(message);}</span>
+    private void render() {
+<span class="pc bpc" id="L87" title="1 of 4 branches missed.">        if(agenda==null||loading)return;</span>
+<span class="fc" id="L88">        agenda.removeAllViews();int shown=0;String now=campusNow();int mode=filter.getSelectedItemPosition();</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        for(PersonalSchedule.Entry e:events){</span>
+<span class="pc bpc" id="L90" title="1 of 4 branches missed.">            if(day!=null&amp;&amp;!PersonalSchedule.onDay(e,day))continue;</span>
+<span class="pc bpc" id="L91" title="1 of 4 branches missed.">            boolean past=e.complete()&amp;&amp;PersonalSchedule.compare(e.end,now)&lt;=0;</span>
+<span class="pc bpc" id="L92" title="3 of 4 branches missed.">            if(mode==1&amp;&amp;!PersonalSchedule.upcoming(e,now))continue;</span>
+<span class="pc bpc" id="L93" title="6 of 12 branches missed.">            if(mode==2&amp;&amp;!past)continue;if(mode==3&amp;&amp;!e.cancelled)continue;if(mode==4&amp;&amp;e.complete())continue;</span>
+<span class="fc" id="L94">            addCard(e);shown++;</span>
+<span class="fc" id="L95">        }</span>
+<span class="pc bpc" id="L96" title="1 of 4 branches missed.">        if(stale&amp;&amp;!hasLoaded){status.setText(&quot;Schedule unavailable. Refresh to load your registrations.&quot;);return;}</span>
+<span class="pc bpc" id="L97" title="1 of 4 branches missed.">        status.setText((stale?&quot;Refresh failed — this view may be out of date. Retry before making plans.\n&quot;:&quot;&quot;)+(events.isEmpty()?&quot;No registrations yet. RSVP to an event to add it here.&quot;:</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">                (day==null?&quot;All dates&quot;:day)+&quot; · &quot;+shown+&quot; of &quot;+events.size()+&quot; registrations\n&quot;</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">                +(shown==0?&quot;No events match this view. Choose another day or Show all registrations.&quot;:</span>
+<span class="fc" id="L100">                &quot;Overlap warnings compare confirmed time ranges. Missing times cannot be checked.&quot;)));</span>
+<span class="fc" id="L101">    }</span>
+    private void addCard(PersonalSchedule.Entry e){
+<span class="fc" id="L103">        MaterialCardView card=new MaterialCardView(this);card.setCardBackgroundColor(android.graphics.Color.WHITE);card.setRadius(dp(16));</span>
+<span class="fc" id="L104">        var lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(12),0,0);card.setLayoutParams(lp);</span>
+<span class="fc" id="L105">        List&lt;PersonalSchedule.Entry&gt; conflicts=PersonalSchedule.conflicts(e,events);</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        card.setStrokeColor(getColor(!conflicts.isEmpty()?R.color.isu_cardinal:R.color.isu_gold));card.setStrokeWidth(dp(1));</span>
+<span class="fc" id="L107">        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(16),dp(16),dp(16),dp(16));card.addView(content);agenda.addView(card);</span>
+<span class="fc" id="L108">        TextView name=text(content,e.name,22);name.setTypeface(null,Typeface.BOLD);</span>
+<span class="fc" id="L109">        text(content,e.category+&quot; · &quot;+e.location,15);</span>
+<span class="fc" id="L110">        text(content,&quot;Starts: &quot;+EventSchedule.display(e.start)+&quot;\nEnds: &quot;+EventSchedule.display(e.end),15);</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        if(e.cancelled) text(content,&quot;CANCELLED — this event does not block your schedule.&quot;,15).setTextColor(getColor(R.color.isu_cardinal));</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        else if(!e.complete())text(content,&quot;Incomplete time range — overlap checks are unavailable for this event.&quot;,15);</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        if(!conflicts.isEmpty()){</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">            StringBuilder names=new StringBuilder(&quot;Schedule conflict with: &quot;);for(var other:conflicts)names.append(other.name).append(&quot;; &quot;);</span>
+<span class="nc" id="L115">            text(content,names.toString(),15).setTextColor(getColor(R.color.isu_cardinal));</span>
+        }
+<span class="fc" id="L117">        action(content,&quot;View event details&quot;,()-&gt;open(e,EventEditorActivity.class));</span>
+<span class="pc" id="L118">        action(content,&quot;Manage my RSVP&quot;,()-&gt;open(e,EventRsvpActivity.class));</span>
+<span class="fc" id="L119">    }</span>
+    private void open(PersonalSchedule.Entry e,Class&lt;?&gt; activity){
+<span class="fc" id="L121">        Intent intent=new Intent(this,activity);intent.putExtra(&quot;userId&quot;,userId);intent.putExtra(HomeActivity.EXTRA_EVENT_ID,e.id);</span>
+<span class="fc" id="L122">        intent.putExtra(&quot;details&quot;,true);startActivity(intent);</span>
+<span class="fc" id="L123">    }</span>
+<span class="fc" id="L124">    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}</span>
+<span class="fc" id="L125">    private TextView text(LinearLayout page,String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);</span>
+<span class="fc" id="L126">        t.setTextColor(android.graphics.Color.DKGRAY);t.setPadding(0,dp(6),0,dp(6));page.addView(t);return t;}</span>
+<span class="fc" id="L127">    private Button action(LinearLayout page,String value,Runnable run){Button b=new Button(this);b.setText(value);b.setMinHeight(dp(48));</span>
+<span class="fc" id="L128">        b.setBackgroundTintList(ContextCompat.getColorStateList(this,R.color.isu_cardinal));b.setTextColor(android.graphics.Color.WHITE);</span>
+<span class="fc" id="L129">        b.setOnClickListener(v-&gt;run.run());page.addView(b);return b;}</span>
+<span class="fc" id="L130">    private String campusToday(){return campusFormat(&quot;yyyy-MM-dd&quot;);}</span>
+<span class="fc" id="L131">    private String campusNow(){return campusFormat(&quot;yyyy-MM-dd'T'HH:mm:ss&quot;);}</span>
+<span class="fc" id="L132">    private String campusFormat(String pattern){SimpleDateFormat f=new SimpleDateFormat(pattern,Locale.ROOT);f.setTimeZone(TimeZone.getTimeZone(&quot;America/Chicago&quot;));return f.format(new Date());}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.3.2</div></body></html>
